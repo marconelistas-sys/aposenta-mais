@@ -123,7 +123,7 @@ function renderSavedScenarios() {
             <div><dt>Moeda original</dt><dd>${scenario.currency}</dd></div>
           </dl>
           <button class="button button--secondary button--full" type="button" data-edit-scenario="${escapeHtml(scenario.id)}">Editar cenário</button>
-          <button class="button button--secondary button--full" type="button" data-load-scenario="${escapeHtml(scenario.id)}">Carregar cenário completo</button>
+          ${scenario.cashFlow == null ? '<p>Orçamento ausente. As premissas foram preservadas. Para comparar ou usar como plano principal, crie um novo cenário após revisar o orçamento do plano atual.</p>' : `<button class="button button--secondary button--full" type="button" data-load-scenario="${escapeHtml(scenario.id)}">Carregar cenário completo</button>`}
         </article>
       `
     }).join('')}

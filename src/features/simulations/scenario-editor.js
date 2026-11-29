@@ -60,6 +60,7 @@ export function simulationInputFromData(data, base = simulationContext().plan) {
 
 export function simulationCashFlow(plan = simulationContext().plan) {
   const context = simulationContext()
+  if (context.cashFlow == null) return null
   const changed = plan.retirementMonth !== context.plan.retirementMonth || plan.retirementAge !== context.plan.retirementAge || plan.currentAge !== context.plan.currentAge
   return { ...structuredClone(context.cashFlow), retirementMonth: changed ? plan.retirementMonth : context.cashFlow.retirementMonth || plan.retirementMonth }
 }

@@ -43,6 +43,17 @@ test('salva e restaura plano, orçamento e moeda do cenário', () => {
   assert.equal(state.currency, scenario.currency)
 })
 
+for (const currency of ['BRL', 'CHF']) {
+  test(`carregar cenário antigo em ${currency} sem orçamento falha antes de alterar ou persistir o plano`, () => {
+    resetState()
+    state.scenarios = [{ id: 'legacy', name: 'Antigo', currency, plan: { ...structuredClone(state.plan), retirementAge: 70 }, cashFlow: null }]
+    const before = structuredClone(state), stored = new Map(memory)
+    assert.throws(() => loadScenario('legacy'), /Orçamento ausente/)
+    assert.deepEqual(state, before)
+    assert.deepEqual(memory, stored)
+  })
+}
+
 test('cria categoria e aceita lançamento associado', () => {
   resetState()
   addCustomCategory('Animais', 'expense')

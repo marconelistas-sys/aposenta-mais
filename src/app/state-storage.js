@@ -386,6 +386,7 @@ function sanitizeScenario(scenario, customCategories, exchangeRates = bundledExc
     currency: normalizeCurrency(scenario.currency),
     // The balance-sheet history belongs to the live plan, not to a what-if copy.
     plan: alignCurrencyBases(syncPlanInvestments(sanitizePlan({ ...scenario.plan, wealthHistory: undefined, retirementMonth: scenario.cashFlow?.retirementMonth || scenario.plan?.retirementMonth }), normalizeCurrency(scenario.currency), exchangeRates, { inferLegacy: true }), normalizeCurrency(scenario.currency)),
+    // Keep legacy budgets absent. Only an explicit new snapshot may supply one.
     cashFlow: scenario.cashFlow
       ? sanitizeCashFlow({ ...scenario.cashFlow, spouseRetirementMonth: scenario.plan?.spouseEnabled ? scenario.plan.spouseRetirementMonth : null, retirementMonth: scenario.cashFlow.retirementMonth || scenario.plan?.retirementMonth }, scenario.currency, customCategories)
       : null

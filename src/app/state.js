@@ -641,11 +641,12 @@ export function updateScenario(id, name, plan, context = {}) {
 export function loadScenario(id) {
   const scenario = state.scenarios.find((item) => item.id === id)
   if (!scenario) throw new TypeError('Cenário não encontrado.')
+  if (scenario.cashFlow == null) throw new Error('Orçamento ausente. Para usar como plano principal, crie um novo cenário após revisar as receitas e despesas do plano atual.')
   // Foreign balances follow the current exchange rates, not the rates of the day it was saved.
   const wealthHistory = state.plan.wealthHistory
   state.plan = syncPlanInvestments(structuredClone(scenario.plan), scenario.currency, state.exchangeRates)
   if (wealthHistory?.length) state.plan.wealthHistory = wealthHistory
-  if (scenario.cashFlow) state.cashFlow = structuredClone(scenario.cashFlow)
+  state.cashFlow = structuredClone(scenario.cashFlow)
   state.currency = scenario.currency
   state.isDemo = false
   state.lastUpdatedAt = new Date().toISOString()

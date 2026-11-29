@@ -10,9 +10,11 @@ export function prepareScenarioComparison(state, hypothesis, { referenceId = 'cu
   const saved = state.scenarios?.find(row => row.id === referenceId)
   const reference = saved || { name: 'Plano atual', currency: state.currency, plan: state.plan, cashFlow: state.cashFlow }
   const run = (scenario, name) => {
+    // Legacy snapshots remain readable, but an absent budget is unknown, not zero.
+    if (scenario.cashFlow == null) return { name, errorCode: 'missing-budget', error: 'Orçamento ausente. Para comparar, crie um novo cenário após revisar as receitas e despesas do plano atual.' }
     try {
       const currency = scenario.currency || state.currency
-      const copy = { ...structuredClone(state), currency, plan: structuredClone(scenario.plan), cashFlow: structuredClone(scenario.cashFlow || state.cashFlow) }
+      const copy = { ...structuredClone(state), currency, plan: structuredClone(scenario.plan), cashFlow: structuredClone(scenario.cashFlow) }
       const report = finappViability(copy, undefined, today)
       const rows = report.rows.map(row => ({ ...row, ...Object.fromEntries(moneyKeys.map(key => [key, convertCurrency(row[key], currency, state.currency, state.exchangeRates)])) }))
       return { name, currency, plan: scenario.plan, report, rows, monthlyContribution: convertCurrency(scenario.plan.monthlyContribution, currency, state.currency, state.exchangeRates) }
