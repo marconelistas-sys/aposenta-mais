@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createExportableState } from '../src/app/state-storage.js'
+import { createExportableState, parseStoredState, serializeExportableState } from '../src/app/state-storage.js'
 import { prepareScenarioComparison } from '../src/domain/scenario-comparison.js'
 import { scenarioComparisonView } from '../src/features/simulations/comparison-view.js'
 import { simulationCashFlow, simulationInputFromData, scenarioEditor } from '../src/features/simulations/scenario-editor.js'
@@ -16,6 +16,7 @@ function fixture(currency = 'BRL') {
 }
 const hypothesis = source => ({ plan: structuredClone(source.plan), cashFlow: structuredClone(source.cashFlow), currency: source.currency })
 const compare = (source, candidate = hypothesis(source), options = {}) => prepareScenarioComparison(source, candidate, { today, ...options })
+const missingBudget = /Orçamento ausente/
 function formData(plan, changes = {}) {
   return new Map(Object.entries({ ...plan, ...changes }).map(([key, value]) => [key, String(key.startsWith('annual') ? value * 100 : value)]))
 }
@@ -118,6 +119,127 @@ test('cenário salvo pode ser referência e mantém seu orçamento, sem confundi
   const html = scenarioComparisonView(result, { references: source.scenarios })
   assert.doesNotMatch(html, /<img/)
   assert.match(html, /&lt;img/)
+})
+
+for (const currency of ['BRL', 'CHF']) {
+  for (const cashFlow of [null, undefined]) {
+    test(`referência antiga em ${currency} com orçamento ${cashFlow} não herda o orçamento atual`, () => {
+      const source = fixture('BRL')
+      source.exchangeRates.rates.BRL = 10
+      source.exchangeRates.rates.CHF = 2
+      source.scenarios = [{ ...hypothesis(fixture(currency)), id: 'legacy', name: '<img src=x>', cashFlow }]
+      const before = structuredClone(source)
+      const check = () => {
+        const result = compare(source, hypothesis(source), { referenceId: 'legacy' })
+        assert.equal(result.available, false)
+        assert.equal(result.referenceId, 'legacy')
+        assert.match(result.reference.error, missingBudget)
+        assert.equal(result.reference.errorCode, 'missing-budget')
+        assert.equal(result.reference.rows, undefined)
+        assert.equal(result.reference.report, undefined)
+        assert.equal(result.rows, undefined)
+        assert.equal(result.financialDifference, undefined)
+        assert.equal(result.hypothesis.error, undefined)
+        const html = scenarioComparisonView(result, { references: source.scenarios })
+        assert.match(html, missingBudget)
+        assert.match(html, /Revisar orçamento do plano atual/)
+        assert.doesNotMatch(html, /<img|data-planning-chart|data-apply-simulation|data-save-scenario/)
+        assert.match(html, /&lt;img/)
+        return result.reference.error
+      }
+      const error = check()
+      assert.deepEqual(source, before)
+      source.cashFlow.items[0].amount = 1
+      assert.equal(check(), error)
+      const restored = parseStoredState(serializeExportableState(source))
+      assert.equal(restored.scenarios[0].cashFlow, null)
+      assert.equal(restored.scenarios[0].currency, currency)
+      assert.equal(restored.scenarios[0].plan.retirementAge, 62)
+      assert.equal(restored.scenarios[0].plan.currentAssets, 100000)
+      assert.equal(compare(restored, hypothesis(restored), { referenceId: 'legacy' }).available, false)
+    })
+
+    test(`hipótese em ${currency} com orçamento ${cashFlow} falha explicitamente sem alterar os dados`, () => {
+      const source = fixture('BRL')
+      const candidate = { ...hypothesis(fixture(currency)), cashFlow }
+      const before = structuredClone({ source, candidate })
+      const result = compare(source, candidate)
+      assert.equal(result.available, false)
+      assert.match(result.hypothesis.error, missingBudget)
+      assert.equal(result.hypothesis.errorCode, 'missing-budget')
+      assert.equal(result.hypothesis.report, undefined)
+      assert.equal(result.reference.error, undefined)
+      assert.deepEqual({ source, candidate }, before)
+    })
+  }
+}
+
+test('referência em CHF mantém seu orçamento ao mudar despesas e moeda do plano atual', () => {
+  const source = fixture('BRL'), foreign = fixture('CHF')
+  source.exchangeRates.rates.BRL = 10
+  source.exchangeRates.rates.CHF = 2
+  foreign.cashFlow.items[0].amount = 1000
+  source.scenarios = [{ ...hypothesis(foreign), id: 'foreign', name: 'Referência CHF' }]
+  const before = structuredClone(source.scenarios)
+  const result = compare(source, hypothesis(source), { referenceId: 'foreign' })
+  assert.equal(result.available, true)
+  assert.equal(result.reference.currency, 'CHF')
+  assert.equal(result.reference.monthlyBudgetBalance, -5000)
+  assert.equal(result.reference.rows[0].financialAssets, 440000)
+  assert.equal(result.reference.ending.financialAssets, 140000)
+  source.cashFlow.items[0].amount = 50000
+  const changed = compare(source, hypothesis(source), { referenceId: 'foreign' })
+  assert.deepEqual(changed.reference.rows, result.reference.rows)
+  assert.notEqual(changed.hypothesis.ending.financialAssets, result.hypothesis.ending.financialAssets)
+  source.currency = 'CHF'
+  const native = compare(source, hypothesis(source), { referenceId: 'foreign' })
+  assert.equal(native.reference.rows[0].financialAssets, 88000)
+  assert.deepEqual(native.reference.report.rows, result.reference.report.rows)
+  assert.deepEqual(source.scenarios, before)
+})
+
+test('plano atual sem orçamento também recebe diagnóstico explícito', () => {
+  const source = fixture(), candidate = hypothesis(source)
+  source.cashFlow = null
+  const result = compare(source, candidate)
+  assert.equal(result.available, false)
+  assert.match(result.reference.error, missingBudget)
+  assert.equal(result.hypothesis.error, undefined)
+})
+
+test('orçamento vazio explícito continua válido e independente em outra moeda', () => {
+  const source = fixture('BRL'), foreign = fixture('CHF')
+  source.exchangeRates.rates.BRL = 10
+  source.exchangeRates.rates.CHF = 2
+  foreign.cashFlow.items = []
+  source.scenarios = [{ ...hypothesis(foreign), id: 'empty', name: 'Sem lançamentos' }]
+  const result = compare(source, hypothesis(source), { referenceId: 'empty' })
+  assert.equal(result.available, true)
+  assert.equal(result.reference.monthlyBudgetBalance, 0)
+  assert.equal(result.reference.rows[0].financialAssets, 500000)
+  assert.equal(result.hypothesis.rows[0].financialAssets, 76000)
+})
+
+test('editar cenário antigo preserva ausência de orçamento e exibe diagnóstico sem quebrar a prévia', async () => {
+  const { renderSimulations, renderScenarioComparison } = await import('../src/features/simulations/simulations.js')
+  const previous = structuredClone(state), editing = scenarioEditor.scenario
+  try {
+    Object.assign(state, fixture())
+    scenarioEditor.scenario = { ...hypothesis(fixture('CHF')), id: 'legacy', name: 'Antigo', cashFlow: null }
+    state.scenarios = [structuredClone(scenarioEditor.scenario)]
+    const before = structuredClone({ current: state, editing: scenarioEditor.scenario })
+    const plan = structuredClone(scenarioEditor.scenario.plan)
+    assert.equal(simulationCashFlow(plan), null)
+    plan.retirementAge += 1
+    plan.retirementMonth = '2029-01'
+    assert.equal(simulationCashFlow(plan), null)
+    const html = renderSimulations()
+    assert.match(html, missingBudget)
+    assert.doesNotMatch(html, /data-planning-chart|data-apply-simulation|data-save-scenario|data-load-scenario=/)
+    assert.match(html, /data-edit-scenario="legacy"/)
+    assert.match(renderScenarioComparison(), missingBudget)
+    assert.deepEqual({ current: state, editing: scenarioEditor.scenario }, before)
+  } finally { Object.assign(state, previous); scenarioEditor.scenario = editing }
 })
 
 test('pendências e horizonte inválido produzem diagnóstico incompleto ou erro explícito', () => {
