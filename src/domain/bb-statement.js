@@ -14,6 +14,9 @@ const iso = value => {
   const date = `${year}-${month}-${day}`
   return Number.isFinite(Date.parse(`${date}T00:00:00Z`)) && new Date(`${date}T00:00:00Z`).toISOString().slice(0, 10) === date ? date : null
 }
+// "01 a 31/01/2026" for a month; just "01/12/2026" (the closing date) for a statement by number of days.
+const periodPattern = /periodo:\s*(?:(\d{2})\s+a\s+)?(\d{2})\/(\d{2})\/(\d{4})/
+const nextDay = date => new Date(Date.parse(`${date}T00:00:00Z`) + 86400000).toISOString().slice(0, 10)
 export function isBbStatement(text) {
   const normalized = normalize(text)
   return /extrato de conta corrente/.test(normalized) && /periodo:/.test(normalized) && /agencia:/.test(normalized) && /conta:/.test(normalized) && /dia\s+lote\s+documento\s+historico\s+valor/.test(normalized)
@@ -22,11 +25,12 @@ export function isBbStatement(text) {
 export function parseBbStatement(text) {
   if (!isBbStatement(text)) throw new TypeError('Formato do extrato Banco do Brasil não reconhecido.')
   const normalized = normalize(text)
-  const period = normalized.match(/periodo:\s*(\d{2})\s+a\s+(\d{2})\/(\d{2})\/(\d{4})/)
+  const period = normalized.match(periodPattern)
   if (!period) throw new TypeError('Período do extrato BB ausente ou não suportado.')
-  const start = iso(`${period[1]}/${period[3]}/${period[4]}`)
   const end = iso(`${period[2]}/${period[3]}/${period[4]}`)
-  if (!start || !end || end < start) throw new TypeError('Período inválido no extrato BB.')
+  // Without a start day, the statement covers the days after the opening balance (set below).
+  let start = period[1] ? iso(`${period[1]}/${period[3]}/${period[4]}`) : null
+  if (!end || (period[1] && (!start || end < start))) throw new TypeError('Período inválido no extrato BB.')
   const agency = normalized.match(/agencia:\s*([\d.x-]+)/)?.[1]
   const account = normalized.match(/conta:\s*([\d.x-]+)/)?.[1]
   if (!agency || !account) throw new TypeError('Agência ou conta ausente no extrato BB.')
@@ -47,7 +51,7 @@ export function parseBbStatement(text) {
       continue
     }
     if (/periodo:/.test(clean)) {
-      const found = clean.match(/periodo:\s*(\d{2})\s+a\s+(\d{2})\/(\d{2})\/(\d{4})/)
+      const found = clean.match(periodPattern)
       if (!found || found.slice(1).join('/') !== period.slice(1).join('/')) throw new TypeError('O PDF contém períodos diferentes. Use um extrato por arquivo.')
       const nextAgency = clean.match(/agencia:\s*([\d.x-]+)/)?.[1]
       const nextAccount = clean.match(/conta:\s*([\d.x-]+)/)?.[1]
@@ -60,7 +64,13 @@ export function parseBbStatement(text) {
     if (/\bsaldo anterior\b/.test(clean)) {
       if (!dateMatch || !iso(dateMatch[1]) || !amount) throw new TypeError('Saldo anterior ilegível no extrato BB.')
       if (rows.length && cents(amount) !== opening) throw new TypeError('Saldo anterior inconsistente entre páginas do extrato BB.')
-      if (!rows.length) opening = balance = cents(amount)
+      if (!rows.length) {
+        if (!period[1]) {
+          if (iso(dateMatch[1]) >= end) throw new TypeError('Saldo anterior fora do período do extrato BB.')
+          start = nextDay(iso(dateMatch[1]))
+        }
+        opening = balance = cents(amount)
+      }
       pending = []
       continue
     }

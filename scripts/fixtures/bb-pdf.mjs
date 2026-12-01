@@ -36,6 +36,22 @@ export function bbFutureEntriesPages() {
     [[6, 'Lançamentos Futuros']], [[6, 'Dia'], [20, 'Histórico'], [130, 'Valor']], [[6, '02/02/2026'], [20, 'PGT CARTAO'], [130, '762,58 (-)']], [[6, '31/01/2026'], [20, 'PAGAMENTO AGENDADO'], [130, '50,00 (-)']],
     [[6, 'Aplicações Financeiras']], [[6, 'BB RENDE FACIL'], [130, '2.500,00']]]]
 }
+// Statement requested by number of days: the header carries only the closing date, and the
+// movements belong to the days before it, possibly in the previous month.
+export function bbSingleDatePages() {
+  const header = [[[6, 'Extrato de Conta Corrente']], [[6, 'Cliente Pessoa de Exemplo']],
+    [[5, 'Período: 01/12/2026'], [53, 'Agência: 1234-5'], [74, 'Conta: 6789-0']], [[8, 'Lançamentos']],
+    [[8, 'Dia'], [25, 'Lote'], [37, 'Documento'], [66, 'Histórico'], [130, 'Valor']]]
+  return [[...header,
+    [[8, '19/11/2026'], ...history('Saldo Anterior'), ...value('354,49', '+')],
+    history('Pagto Mensalidade Seguro'), movement('23/11/2026', '13013', '12695', '200,34', '-'), history('SEGURADORA EXEMPLO'),
+    [[8, '23/11/2026'], [24, '13113'], ...history('Saldo do dia'), ...value('154,15', '+')],
+    history('Tarifa MSG - Mês Anterior'), movement('25/11/2026', '13113', '992651385', '5,00', '-'), history('Cobrança referente 10/11/2026'),
+    [[8, '25/11/2026'], [24, '13113'], ...history('Saldo do dia'), ...value('149,15', '+')],
+    [[8, '01/12/2026'], ...history('S A L D O'), ...value('149,15', '+')],
+    [[8, 'Informações Adicionais']], [[8, 'Saldo'], [130, '149,15 (+)']], [[8, 'Data de Debito de Juros'], [130, '01/12/2026']],
+    [[8, 'Lançamentos Futuros']], [[8, 'Dia'], [25, 'Histórico'], [130, 'Valor']], [[8, '00/00/0000'], [130, '0,00 (+)']]]]
+}
 export function syntheticBbText(pages = bbFixturePages()) { return pages.map(page => page.map(line).join('\n')).join('\n\f\n') }
 export function syntheticBbPdf(pages = bbFixturePages()) {
   const escape = text => text.replace(/[\\()]/g, '\\$&')
