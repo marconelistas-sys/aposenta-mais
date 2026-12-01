@@ -6,7 +6,7 @@ import { inspectStatementText, reviewStatementImport } from '../src/domain/state
 import { reviewStatementBatch, planStatementUpdates } from '../src/domain/statement-batch.js'
 import { sanitizeCashFlow } from '../src/app/state-storage.js'
 import { analyzeStatementPlanning } from '../src/domain/statement-planning.js'
-import { syntheticBbText, bbFutureEntriesPages } from '../scripts/fixtures/bb-pdf.mjs'
+import { syntheticBbText, bbFutureEntriesPages, bbSingleDatePages } from '../scripts/fixtures/bb-pdf.mjs'
 
 function fixture(text = syntheticBbText()) {
   const result = parsePdfStatement(text)
@@ -88,4 +88,26 @@ test('a referência BB atualiza o valor de uma prestação sem alterar sua ident
 
 test('um PDF com formatos bancários misturados é rejeitado sem leitura parcial', () => {
   assert.throws(() => parsePdfStatement(syntheticBbText() + '\nKontoauszug 01.08.2026 - 31.08.2026\nBelastung Gutschrift Valuta Saldo'), /formatos bancários diferentes/)
+})
+
+test('extrato por dias com só a data de fechamento no período é importado', () => {
+  const text = syntheticBbText(bbSingleDatePages())
+  const parsed = parsePdfStatement(text)
+  // The period starts the day after the opening balance and ends on the header date.
+  assert.deepEqual(parsed.period, { start: '2026-11-20', end: '2026-12-01' })
+  assert.deepEqual(parsed.accountBalances, [{ currency: 'BRL', amount: 149.15 }])
+  assert.deepEqual(parsed.text.split('\n').slice(1), [
+    '2026-11-23;"Pagto Mensalidade Seguro · SEGURADORA EXEMPLO";-200.34;BRL;"BB:2026-11-23:13013:12695:1"',
+    '2026-11-25;"Tarifa MSG - Mês Anterior · Cobrança referente 10/11/2026";-5.00;BRL;"BB:2026-11-25:13113:992651385:1"'
+  ])
+  const review = reviewStatementImport(fixture(text).inspection)
+  assert.equal(review.rows.length, 2)
+})
+
+test('extrato por dias continua validando datas, saldo final e páginas', () => {
+  const text = syntheticBbText(bbSingleDatePages())
+  assert.throws(() => parseBbStatement(text.replace(/25\/11\/2026(\s+13113\s+992651385)/, '02/12/2026$1')), /validar/)
+  assert.throws(() => parseBbStatement(text.replace('19/11/2026', '01/12/2026')), /Saldo anterior/)
+  assert.throws(() => parseBbStatement(text.replace(/01\/12\/2026(\s+S A L D O)/, '30/11/2026$1')), /Saldo final fora/)
+  assert.throws(() => parseBbStatement(`${text}\n\f\n${text.replace('Período: 01/12/2026', 'Período: 02/12/2026')}`), /períodos diferentes/)
 })
