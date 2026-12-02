@@ -107,3 +107,18 @@ test('importador geral lê BVK sem criar movimentos e encontra a previdência pe
   const wrongClass = previewInvestmentBalances(inspection.investmentBalances, [{ ...before.investments[0], assetClass: 'other' }], { currency: 'CHF', allowUndated: true })
   assert.equal(wrongClass.updates.length, 0)
 })
+
+test('o saldo importado entra no histórico, com a contribuição vinculada como fluxo do período', () => {
+  const before = plan()
+  before.investments[0] = { ...before.investments[0], balanceAsOf: '2026-04-30', balanceHistory: [{ date: '2026-04-30', amount: 1000, flow: 0 }] }
+  const items = [{ id: 'bvk-contribution', type: 'expense', frequency: 'monthly', amount: 50, currency: 'CHF', pensionInvestmentId: 'pension' }]
+  const next = applyPensionBalance(before, snapshot(), 'pension', 'CHF', bundledExchangeRates, { items })
+  const history = next.investments[0].balanceHistory
+  assert.deepEqual(history.map(row => [row.date, row.amount]), [['2026-04-30', 1000], ['2026-10-27', 89607]])
+  assert.equal(history[1].estimated, true)
+  assert.ok(Math.abs(history[1].flow - 50 * 180 / 30.4375) < 0.01)
+  // Without an earlier point, the previous balance and date seed the history.
+  const legacy = plan()
+  legacy.investments[0].balanceAsOf = '2026-01-31'
+  assert.deepEqual(applyPensionBalance(legacy, snapshot(), 'pension', 'CHF', bundledExchangeRates).investments[0].balanceHistory.map(row => row.date), ['2026-01-31', '2026-10-27'])
+})

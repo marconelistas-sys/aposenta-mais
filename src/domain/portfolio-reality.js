@@ -5,9 +5,25 @@
  * Função pura. Valores na moeda do plano; taxas em fração ao ano.
  * Educativo: não é recomendação de investimento.
  */
-import { calculatedReturn } from './calculated-return.js'
+import { investmentCalculatedReturn, sanitizeBalanceHistory } from './calculated-return.js'
+import { portfolioBalanceHistory } from './portfolio-balance-history.js'
 import { applyAnnualFee, investmentAnnualFee, investmentCdiNominalReturn, investmentInflation, nominalToRealReturn, resolveGrossInvestmentRealReturn } from './investment-returns.js'
 import { investmentBalanceCurrency } from './investment-currency.js'
+
+// Realized return of the whole portfolio: the summed balance history, the same
+// as Evolução da carteira, deflated by the inflation of the plan currency.
+function portfolioRealized(plan, { currency, year, indicators, exchangeRates }) {
+  if (!exchangeRates && (plan?.investments || []).some(item => investmentBalanceCurrency(item, currency) !== currency)) return null
+  const view = portfolioBalanceHistory(plan?.investments || [], { currency, exchangeRates })
+  if (!view.available || view.realized.status !== 'ok') return null
+  const inflation = realizedInflation({ currency }, plan, { currency, year, indicators })
+  return {
+    nominal: view.realized.nominal,
+    real: nominalToRealReturn(view.realized.nominal, inflation.rate),
+    from: view.realized.from, to: view.realized.to, days: view.realized.days,
+    count: view.count, estimatedFlows: Boolean(view.realized.estimated), inflation, foreign: view.foreign
+  }
+}
 
 export const portfolioRealitySettings = Object.freeze({
   // Realized below the contracted (net of cost) by this much hints a cost not registered.
@@ -68,7 +84,7 @@ function contractedNominal(investment, plan, year) {
  * econômicos, opcional), monthlyCost (custo de vida mensal de hoje), costBasis
  * ('actual' | 'planned'), costMonths.
  */
-export function portfolioReality(plan, { currency, year = new Date().getUTCFullYear(), indicators = null, monthlyCost = 0, costBasis = null, costMonths = 0 } = {}) {
+export function portfolioReality(plan, { currency, year = new Date().getUTCFullYear(), indicators = null, monthlyCost = 0, costBasis = null, costMonths = 0, exchangeRates = null } = {}) {
   const holdings = (Array.isArray(plan?.investments) ? plan.investments : []).filter(item => finite(Number(item?.amount)) && Number(item.amount) > 0)
   const total = holdings.reduce((sum, item) => sum + Number(item.amount), 0)
 
@@ -76,7 +92,7 @@ export function portfolioReality(plan, { currency, year = new Date().getUTCFullY
     const amount = Number(item.amount)
     const fee = investmentAnnualFee(item)
     const expected = expectedRealReturn(item, plan, year)
-    const calculated = calculatedReturn(item.balanceHistory)
+    const calculated = investmentCalculatedReturn(item)
     const inflation = realizedInflation(item, plan, { currency, year, indicators })
     let realized = null
     if (calculated.status === 'ok') {
@@ -94,10 +110,15 @@ export function portfolioReality(plan, { currency, year = new Date().getUTCFullY
         costSignal: gap !== null && gap >= s.costSignalGap - 1e-9 ? { contractedNominal: contracted, gap } : null
       }
     }
+    // Why there is or is not a realized return: none (0 or 1 balance),
+    // insufficient (window under the minimum), implausible, cash (bank
+    // account kept by statements) or ok.
+    const saved = sanitizeBalanceHistory(item.balanceHistory)
+    const history = { status: calculated.status, count: saved.length, first: saved[0]?.date || null, last: saved.at(-1)?.date || null, ...(finite(calculated.days) ? { days: calculated.days } : {}) }
     return {
       id: item.id, name: item.name, assetClass: item.assetClass || 'other', currency: inflation.currency, returnType: item.returnType || null,
       amount, share: total > 0 ? amount / total : 0, liquidity: item.liquidity || 'unknown',
-      fee, annualCost: amount * fee, expected, inflation, realized,
+      fee, annualCost: amount * fee, expected, inflation, realized, history,
       difference: realized ? realized.real - expected : null
     }
   })
@@ -115,7 +136,8 @@ export function portfolioReality(plan, { currency, year = new Date().getUTCFullY
     inflationName: onlyBRL ? 'IPCA' : 'inflação',
     anyEstimatedInflation: covered.some(row => row.inflation.source === 'estimated'),
     anyApproximated: covered.some(row => row.realized.approximated),
-    anyEstimatedFlows: covered.some(row => row.realized.estimatedFlows)
+    anyEstimatedFlows: covered.some(row => row.realized.estimatedFlows),
+    portfolio: portfolioRealized(plan, { currency, year, indicators, exchangeRates })
   }
 
   // A2: what the registered costs take each year, and what is likely missing.

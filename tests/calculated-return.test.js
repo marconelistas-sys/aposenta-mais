@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { activeCalculatedReturn, calculatedReturn, minimumWindowDays, periodFlow, recordBalanceSnapshot, returnModeOf, sanitizeBalanceHistory } from '../src/domain/calculated-return.js'
+import { activeCalculatedReturn, calculatedReturn, minimumWindowDays, periodFlow, recordBalanceSnapshot, returnModeOf, sanitizeBalanceHistory, withCurrentBalancePoint, investmentCalculatedReturn } from '../src/domain/calculated-return.js'
 import { resolveInvestmentNominalReturn, resolveInvestmentRealReturn } from '../src/domain/investment-returns.js'
 import { sanitizeInvestment } from '../src/app/state-storage.js'
 
@@ -99,4 +99,34 @@ test('storage keeps the mode and a clean history, and drops invalid rows', () =>
   assert.deepEqual(saved.balanceHistory, [{ date: '2026-12-31', amount: 10, flow: 0 }])
   assert.equal(sanitizeInvestment(base).returnMode, undefined)
   assert.deepEqual(sanitizeBalanceHistory('x'), [])
+})
+
+test('a bank account kept by statements has no yield: every balance change is money in or out', () => {
+  const cash = { ...base, id: 'conta', name: 'Conta', assetClass: 'cash', monthlyContribution: 0, statementAccount: 'Inter:123' }
+  const history = recordBalanceSnapshot({ ...cash, amount: 4000, balanceAsOf: '2026-12-31' }, { ...cash, amount: 1000, balanceAsOf: '2026-06-30' }, options)
+  assert.deepEqual(history, [{ date: '2026-06-30', amount: 1000, flow: 0 }, { date: '2026-12-31', amount: 4000, flow: 3000 }])
+  // A savings account typed by hand keeps its interest as yield.
+  const savings = { ...cash, statementAccount: undefined, amount: 1030, balanceAsOf: '2026-12-31' }
+  assert.equal(recordBalanceSnapshot(savings, { ...savings, amount: 1000, balanceAsOf: '2026-06-30' }, options).at(-1).flow, 0)
+})
+
+test('the current reported balance is always the last point of the history', () => {
+  const missing = { ...base, amount: 1450, balanceAsOf: '2026-12-31', balanceHistory: [{ date: '2025-12-31', amount: 1000, flow: 0 }] }
+  assert.deepEqual(withCurrentBalancePoint(missing, options).balanceHistory.map(row => [row.date, row.amount]), [['2025-12-31', 1000], ['2026-12-31', 1450]])
+  // Already there, no date, or derived from linked movements after the reported balance: unchanged.
+  const current = withCurrentBalancePoint(missing, options)
+  assert.equal(withCurrentBalancePoint(current, options), current)
+  const undated = { ...base, balanceAsOf: undefined }
+  assert.equal(withCurrentBalancePoint(undated, options), undated)
+  const derived = { ...missing, movementBase: { amount: 1000, date: '2025-12-31', result: 1450, asOf: '2026-12-31' } }
+  assert.equal(withCurrentBalancePoint(derived, options), derived)
+  // A balance with no history yet becomes the first point.
+  assert.deepEqual(withCurrentBalancePoint({ ...base }, options).balanceHistory, [{ date: '2026-12-31', amount: 1100, flow: 0 }])
+})
+
+test('a bank account never activates the calculated return, so its projected rate does not change', () => {
+  const cash = { ...base, id: 'conta', name: 'Conta', assetClass: 'cash', statementAccount: 'Inter:123', returnType: 'default', amount: 4000, balanceAsOf: '2026-12-31', balanceHistory: [{ date: '2026-06-30', amount: 1000, flow: 0 }, { date: '2026-12-31', amount: 4000, flow: 3000 }] }
+  assert.equal(activeCalculatedReturn(cash), null)
+  assert.equal(investmentCalculatedReturn(cash).status, 'cash')
+  assert.equal(resolveInvestmentRealReturn(cash, plan, 2027), resolveInvestmentRealReturn({ ...cash, balanceHistory: undefined }, plan, 2027))
 })

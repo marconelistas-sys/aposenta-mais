@@ -3,8 +3,9 @@ import { renderPensionImport } from './pension-import.js'
 import { renderLiquidity, liquidityLabels } from './liquidity.js'
 import { retirementContributionSchedules } from '../../domain/cash-flow.js'
 import { renderBalanceHistory } from '../../shared/balance-history-chart.js'
-import { activeCalculatedReturn, calculatedReturn, minimumWindowDays, returnModeOf } from '../../domain/calculated-return.js'
-import { balanceCurrencyInflation, resolveInvestmentRealReturn, resolveGrossInvestmentRealReturn, investmentAccumulationFactors, investmentAnnualFee, investmentExposureShare } from '../../domain/investment-returns.js'
+import { portfolioBalanceHistory } from '../../domain/portfolio-balance-history.js'
+import { activeCalculatedReturn, investmentCalculatedReturn, minimumWindowDays, returnModeOf } from '../../domain/calculated-return.js'
+import { nominalToRealReturn, balanceCurrencyInflation, resolveInvestmentRealReturn, resolveGrossInvestmentRealReturn, investmentAccumulationFactors, investmentAnnualFee, investmentExposureShare } from '../../domain/investment-returns.js'
 import { diagnosePortfolio } from '../../domain/portfolio-diagnostics.js'
 import { allocationDimensions, defaultRebalanceBand, exposureDistribution, rebalanceAnalysis, regionLabels } from '../../domain/target-allocation.js'
 import { currencies } from '../../shared/currencies.js'
@@ -31,9 +32,10 @@ export { classLabels } from '../../data/asset-classes.js'
 
 
 const calculatedStatusText = (investment) => {
-  const result = calculatedReturn(investment.balanceHistory)
+  const result = investmentCalculatedReturn(investment)
   const date = value => value.split('-').reverse().join('/')
   if (returnModeOf(investment) === 'manual') return 'Rendimento informado por você. O cálculo pelos saldos está desligado.'
+  if (result.status === 'cash') return 'Conta bancária atualizada por extrato: as variações do saldo são entradas e saídas de dinheiro, sem rendimento a calcular. Usando a taxa informada ou a padrão do plano.'
   if (result.status === 'ok') return state.valuesHidden ? 'Calculado pelos saldos informados. Taxa oculta.' : `${preciseRate(result.nominal)} ao ano nominal, entre ${date(result.from)} e ${date(result.to)} (${result.days} dias), já líquido de custos.${result.estimated ? ' Inclui aportes estimados pelo valor mensal informado.' : ''}`
   if (result.status === 'insufficient') return `Intervalo de ${result.days} dias entre saldos é curto demais (mínimo ${minimumWindowDays}). Usando o rendimento informado por você.`
   if (result.status === 'implausible') return 'A variação entre saldos não parece rendimento, talvez haja aporte ou resgate sem registro. Usando o rendimento informado por você.'
@@ -330,13 +332,57 @@ function investmentSourceItem(investment) {
   return { returnSource, source: returnSource || marketSourceFor(state.plan, investment), usesDefault: investment.returnType === 'default' }
 }
 
-// Panel "Rendimento da carteira (fontes oficiais)". Rates and dates only: it
-// stays complete with hidden values.
+const brDate = value => value.split('-').reverse().join('/')
+
+// Realized return of the whole portfolio, from the summed balance history.
+// A rate and dates, so it stays visible with hidden values.
+function realizedReturnText(realized) {
+  if (realized?.status === 'ok') {
+    const real = nominalToRealReturn(realized.nominal, Number(state.plan.annualInflation) || 0)
+    return `${rateHtml(realized.nominal)} ao ano nominal, cerca de ${rateHtml(real)} real descontada a inflação do plano, de ${escapeHtml(brDate(realized.from))} a ${escapeHtml(brDate(realized.to))} (${realized.days} dias), já líquido de custos.${realized.estimated ? ' Parte dos aportes é estimada pelo aporte mensal declarado.' : ''}`
+  }
+  if (realized?.status === 'insufficient') return `Período de ${realized.days} dias entre saldos, curto demais para medir (mínimo ${minimumWindowDays}).`
+  if (realized?.status === 'implausible') return 'A variação entre os saldos não parece rendimento. Provavelmente há aplicação ou resgate sem registro.'
+  return 'Ainda sem saldos suficientes para medir.'
+}
+
+// Panel "Evolução da carteira": every investment and account summed in the plan
+// currency, balance and amount invested, and the realized return.
+// docs/product/evolucao-carteira.md.
+function portfolioEvolutionPanel() {
+  const view = portfolioBalanceHistory(state.plan.investments || [], { currency: state.currency, exchangeRates: state.exchangeRates })
+  const header = `<div class="panel__header"><div><p class="eyebrow">EVOLUÇÃO</p><h2 id="portfolio-evolution-title">Evolução da carteira</h2><p class="portfolio-return__summary">Saldo de todos os investimentos e contas, na moeda do plano, e o valor aportado. A distância entre as linhas é o rendimento acumulado.</p></div>${icon('trendUp', 21, 'panel__header-icon')}</div>`
+  if (!view.available) return `<section class="panel portfolio-evolution" aria-labelledby="portfolio-evolution-title" data-portfolio-evolution>${header}<p class="portfolio-return__empty">A evolução aparece quando houver saldos em duas datas. Informe ou importe saldos com data: extratos, previdência ou edição de cada investimento.</p></section>`
+  const notes = [
+    view.foreign.length ? `Valores em ${view.foreign.join(', ')} convertidos pelo câmbio de hoje em todas as datas. A variação cambial fica fora do rendimento.` : '',
+    'Cada investimento entra no seu primeiro saldo e segue com o último valor até o próximo. Num investimento atualizado raramente, como uma previdência anual, o ganho do período aparece todo na data do saldo novo.',
+    view.unmeasured ? 'Saldos sem medição (derivados de aplicações e resgates, ou sem data) entram como aporte, não como rendimento.' : '',
+    'Contas bancárias atualizadas por extrato não rendem: as variações são entradas e saídas.'
+  ].filter(Boolean)
+  return `<section class="panel portfolio-evolution" aria-labelledby="portfolio-evolution-title" data-portfolio-evolution>
+    ${header}
+    <p class="portfolio-return__path" data-portfolio-realized><span class="portfolio-return__label">Rendimento realizado da carteira:</span> ${realizedReturnText(view.realized)}</p>
+    ${renderBalanceHistory(view.rows, { currency: state.currency, hidden: state.valuesHidden, label: 'Gráfico e dados da carteira', open: true })}
+    <ul class="portfolio-evolution__notes">${notes.map(note => `<li>${escapeHtml(note)}</li>`).join('')}</ul>
+  </section>`
+}
+
+// Where each rate comes from, in words.
+function rateOriginText(origin, year) {
+  if (origin.kind === 'measured') return `Medido pelos saldos, de ${brDate(origin.from)} a ${brDate(origin.to)}${origin.estimated ? ', com aportes estimados' : ''}`
+  if (origin.kind === 'year') return `Informado para ${year}`
+  if (origin.kind === 'default') return 'Padrão do plano'
+  if (origin.kind === 'official') return 'Taxa informada sobre índice oficial (CDI ou inflação)'
+  return 'Taxa informada'
+}
+
+// Panel "Rendimento esperado da carteira". Rates and dates only: it stays
+// complete with hidden values, except the share of the balance.
 function portfolioReturnPanel() {
   const view = portfolioReturnView(state.plan)
   const origin = defaultReturnOrigin(state.plan)
   const defaultLine = `<p class="portfolio-return__default" data-portfolio-default-return>Retorno padrão do plano: ${rateHtml(origin.rate)} real ao ano, ${escapeHtml(origin.detail)}. Vale para investimentos sem taxa própria, o caixa acumulado e o desconto dos objetivos. A origem se escolhe em Premissas da carteira, no fim desta página.</p>`
-  const header = `<div class="panel__header"><div><p class="eyebrow">RENDIMENTO</p><h2 id="portfolio-return-title">Rendimento da carteira (fontes oficiais)</h2><p class="portfolio-return__summary">Retorno real médio ao ano, ponderado pelo saldo, já descontados a inflação e os custos.</p></div>${icon('trendUp', 21, 'panel__header-icon')}</div>`
+  const header = `<div class="panel__header"><div><p class="eyebrow">RENDIMENTO</p><h2 id="portfolio-return-title">Rendimento esperado da carteira</h2><p class="portfolio-return__summary">Retorno real médio ao ano, ponderado pelo saldo, já descontados a inflação e os custos. Cada investimento usa o rendimento medido pelos seus saldos quando há histórico suficiente; senão, a taxa informada ou o índice oficial.</p></div>${icon('trendUp', 21, 'panel__header-icon')}</div>`
   if (!view) return `<section class="panel portfolio-return" aria-labelledby="portfolio-return-title" data-portfolio-return>${header}<p class="portfolio-return__empty">Cadastre investimentos com saldo para ver o rendimento da carteira e a fonte de cada taxa.</p>${defaultLine}</section>`
   const first = view.byYear[0], longRunYear = view.byYear.at(-1).year
   const cell = rate => rate === null ? '<td>Sem investimentos líquidos</td>' : `<td>${rateHtml(rate)}</td>`
@@ -347,10 +393,17 @@ function portfolioReturnPanel() {
     ? `${escapeHtml(badge.text)}${badge.stale ? ', desatualizadas' : ''}. CDI e inflação vêm do Banco Central do Brasil (Focus) e do Banco Nacional Suíço; as demais taxas, da fonte informada em cada investimento. <a href="${escapeHtml(fieldReviewLink('/plano', 'inflationSource'))}" data-route>Ver inflação e juros de mercado</a>`
     : `Sem premissas de mercado em uso: CDI e inflação seguem as taxas informadas nesta página. <a href="${escapeHtml(fieldReviewLink('/plano', 'inflationSource'))}" data-route>Ver inflação e juros de mercado</a>`
   const missing = view.items.filter(item => !item.source && !item.usesDefault).length
+  const origins = `<details class="disclosure portfolio-return__origins" data-portfolio-return-origins><summary>Taxa de cada investimento e de onde ela vem</summary><div class="table-scroll" role="region" tabindex="0" aria-labelledby="portfolio-origins-caption"><table class="market-table"><caption id="portfolio-origins-caption">Retorno real ao ano de cada investimento e a origem da taxa em ${first.year}</caption><thead><tr><th scope="col">Investimento</th><th scope="col">Origem da taxa</th><th scope="col">Em ${first.year}</th><th scope="col">Longo prazo</th></tr></thead><tbody>${view.items.map(item => `<tr data-rate-origin="${escapeHtml(item.origin.kind)}"><th scope="row">${escapeHtml(item.name)}</th><td>${escapeHtml(rateOriginText(item.origin, first.year))}</td><td>${rateHtml(item.realReturn)}</td><td>${rateHtml(item.longRun)}</td></tr>`).join('')}</tbody></table></div></details>`
+  const coverage = state.valuesHidden ? '' : `<p class="portfolio-return__dates" data-portfolio-measured-share>${formatPercent(view.measuredShare)} da carteira usa rendimento medido pelos saldos. O restante usa taxas informadas e índices oficiais.</p>`
+  const realized = portfolioBalanceHistory(state.plan.investments || [], { currency: state.currency, exchangeRates: state.exchangeRates }).realized
+  const realizedLine = `<p class="portfolio-return__path" data-portfolio-return-realized><span class="portfolio-return__label">Para comparar, o realizado:</span> ${realizedReturnText(realized)} Veja em Evolução da carteira.</p>`
   return `<section class="panel portfolio-return" aria-labelledby="portfolio-return-title" data-portfolio-return>
     ${header}
     ${table}
     <p class="portfolio-return__path" data-portfolio-return-path><span class="portfolio-return__label">Trajetória da carteira toda:</span> ${path}.</p>
+    ${coverage}
+    ${origins}
+    ${realizedLine}
     <p class="portfolio-return__dates" data-portfolio-return-dates>${dates}.</p>
     ${defaultLine}
     ${missing ? `<p class="portfolio-return__missing">${missing} ${missing === 1 ? 'investimento está' : 'investimentos estão'} sem fonte informada. Edite para registrar o contrato, a lâmina do fundo ou a página do emissor.</p>` : ''}
@@ -462,6 +515,8 @@ export function renderInvestments() {
       <article class="panel"><i class="summary-glyph">${icon('trendUp', 20)}</i><span>Retorno médio em ${new Date().getUTCFullYear()}</span><strong>${state.valuesHidden ? 'Oculto' : toneRate(portfolioReturn())}</strong><small>Real ao ano, líquido de custos, ponderado pelo saldo</small></article>
       <article class="panel"><i class="summary-glyph">${icon('percent', 20)}</i><span>Custo médio anual</span><strong>${state.valuesHidden ? 'Oculto' : hasFees ? preciseRate(weightedFee) : 'Não informado'}</strong><small>${hasFees && !state.valuesHidden ? `Reduz o patrimônio projetado em ${privateCurrency(feeImpact, false, false, state.currency)}` : 'Informe a taxa de cada produto'}</small></article>
     </section>
+
+    ${portfolioEvolutionPanel()}
 
     ${portfolioReturnPanel()}
 

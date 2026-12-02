@@ -258,7 +258,7 @@ export function removeInvestment(id) {
 }
 
 export function importPensionBalance(snapshot, investmentId) {
-  const plan = applyPensionBalance(state.plan, snapshot, investmentId, state.currency, state.exchangeRates)
+  const plan = applyPensionBalance(state.plan, snapshot, investmentId, state.currency, state.exchangeRates, { items: state.cashFlow.items })
   updatePlan(plan)
 }
 

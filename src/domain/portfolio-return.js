@@ -1,6 +1,7 @@
 import { activeMarketAssumptions, planCurrencyOf } from './market-assumptions.js'
 import { investmentReturnTypes, resolveInvestmentRealReturn } from './investment-returns.js'
 import { cleanRate, economicSources } from '../shared/economic-indicators.js'
+import { activeCalculatedReturn } from './calculated-return.js'
 
 // Default real return of the plan (plan.annualRealReturn), derived from the
 // returns of the portfolio instead of the value inherited from the FinApp import.
@@ -116,6 +117,19 @@ export function marketSourceFor(plan, investment) {
   }
 }
 
+// Where the rate of one investment comes from in a given year, in the order the
+// engines apply them: a rate typed for that year, the return measured by the
+// balance history, the plan default, an official index (CDI or inflation) or
+// the rate typed in the investment.
+export function rateOrigin(investment, plan, year) {
+  if (investment?.annualRealReturns?.some(row => row.year === Number(year))) return { kind: 'year' }
+  const measured = activeCalculatedReturn(investment)
+  if (measured) return { kind: 'measured', nominal: measured.nominal, from: measured.from, to: measured.to, estimated: Boolean(measured.estimated) }
+  if (usesDefaultReturn(investment)) return { kind: 'default' }
+  if (marketSourceFor(plan, investment)) return { kind: 'official' }
+  return { kind: 'declared' }
+}
+
 // Real returns of the portfolio by year, weighted by balance (plan currency).
 // total: every investment with a positive balance; liquid: only liquidity
 // 'available'. 'default' investments enter with the default rate in use
@@ -143,6 +157,8 @@ export function portfolioReturnSummary(plan, { year = currentYear(), currency = 
     byYear,
     longRun,
     own: { total: ownAt.total, liquid: ownAt.liquid, longRun: ownLongRun },
+    // Share of the balance whose rate is measured by its own balance history.
+    measuredShare: (() => { const total = rows.reduce((sum, row) => sum + Number(row.amount), 0); return total > 0 ? rows.filter(row => activeCalculatedReturn(row)).reduce((sum, row) => sum + Number(row.amount), 0) / total : 0 })(),
     defaultReturn: Number.isFinite(plan?.annualRealReturn) ? plan.annualRealReturn : null,
     defaultReturnSource: effectiveDefaultReturnSource(plan),
     derivedDefaultReturn: derivedDefaultReturn(plan, { year }),
@@ -158,6 +174,7 @@ export function portfolioReturnSummary(plan, { year = currentYear(), currency = 
         usesDefault: usesDefaultReturn(investment),
         realReturn: resolveInvestmentRealReturn(investment, plan, year),
         longRun: resolveInvestmentRealReturn(investment, plan, longRunYear),
+        origin: rateOrigin(investment, plan, year),
         returnSource,
         marketSource,
         source: returnSource || marketSource

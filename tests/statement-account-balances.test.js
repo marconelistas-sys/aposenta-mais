@@ -50,7 +50,7 @@ test('the latest statement creates a Caixa item, and reimports keep it in sync',
   assert.deepEqual([row.status, row.target, row.amount, row.asOfDate, row.label], ['update', 'new', 1200, '2026-10-31', 'Conta TKB (CHF)'])
   const { investments, created } = applyAccountBalances([row], [], { ...options, createId: () => 'tkb' })
   assert.equal(created, 1)
-  assert.deepEqual(investments[0], { id: 'tkb', name: 'Conta TKB (CHF)', assetClass: 'cash', liquidity: 'available', monthlyContribution: 0, returnType: 'default', currency: 'CHF', amount: 1200, balanceAsOf: '2026-10-31', balanceSource: 'statement', statementAccount: 'CH0000000000000000001', statementInvestmentName: accountBalanceName('CHF') })
+  assert.deepEqual(investments[0], { id: 'tkb', name: 'Conta TKB (CHF)', assetClass: 'cash', liquidity: 'available', monthlyContribution: 0, returnType: 'default', currency: 'CHF', amount: 1200, balanceAsOf: '2026-10-31', balanceSource: 'statement', statementAccount: 'CH0000000000000000001', statementInvestmentName: accountBalanceName('CHF'), balanceHistory: [{ date: '2026-10-31', amount: 1200, flow: 0 }] })
   // Same statement again, then an older one: nothing changes.
   assert.equal(previewAccountBalances([tkb('2026-10-31', 1200)], investments, options)[0].status, 'current')
   assert.equal(previewAccountBalances([tkb('2026-09-30', 900)], investments, options)[0].status, 'older')
@@ -102,4 +102,8 @@ test('importing the statements updates the Patrimônio even when every movement 
   // The same import again changes nothing.
   const again = previewAccountBalances([tkb('2026-10-31', 1200)], state.plan.investments, options)
   assert.equal(again[0].status, 'current')
+  // Each statement balance is a point of the account history. Changes are money in or out, never yield.
+  assert.deepEqual(state.plan.investments.map(item => item.balanceHistory), [[{ date: '2026-10-31', amount: 1200, flow: 0 }], [{ date: '2026-10-31', amount: 300, flow: 0 }]])
+  upsertStatementItems([], { accountBalances: previewAccountBalances([tkb('2026-11-30', 1500)], state.plan.investments, options).filter(row => row.selected) })
+  assert.deepEqual(state.plan.investments[0].balanceHistory, [{ date: '2026-10-31', amount: 1200, flow: 0 }, { date: '2026-11-30', amount: 1500, flow: 300 }])
 })

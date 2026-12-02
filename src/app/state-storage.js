@@ -10,7 +10,7 @@ import { sanitizeCurrencyTrends, sanitizeInflationByCurrency, validateAnnualReal
 import { sanitizeIncomeIndexation } from '../domain/income-indexation.js'
 import { sanitizeInflationSource, sanitizeMarketAssumptions } from '../domain/market-assumptions.js'
 import { sanitizeDefaultReturnSource, sanitizeReturnSource } from '../domain/portfolio-return.js'
-import { sanitizeBalanceHistory, sanitizeReturnMode } from '../domain/calculated-return.js'
+import { sanitizeBalanceHistory, sanitizeReturnMode, withCurrentBalancePoint } from '../domain/calculated-return.js'
 import { defaultCashFlow } from '../data/mock-cash-flow.js'
 import { normalizeCurrency } from '../shared/currencies.js'
 import { bundledExchangeRates, sanitizeExchangeRates } from '../shared/exchange-rates.js'
@@ -415,6 +415,8 @@ export function sanitizeStoredState(candidate) {
     const investments = recomputeInvestmentMovements(plan.investments, cashFlow.items, { currency, exchangeRates }).investments
     Object.assign(plan, { investments, ...investmentTotals(investments) })
   }
+  // Balances imported before every import recorded its history point.
+  plan.investments = plan.investments.map(investment => withCurrentBalancePoint(investment, { items: cashFlow.items, currency, exchangeRates }))
 
   return {
     version: stateVersion,

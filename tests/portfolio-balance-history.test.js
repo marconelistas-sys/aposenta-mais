@@ -26,10 +26,41 @@ test('an investment entering later raises balance and invested together, so the 
   assert.equal(gap(view.series[2]), 240)
 })
 
-test('needs two balances in at least one investment and two dates', () => {
+test('needs balances on two dates; one balance is enough for an investment to enter', () => {
   assert.equal(portfolioBalanceHistory([], options).available, false)
   assert.equal(portfolioBalanceHistory([{ ...a, balanceHistory: [a.balanceHistory[0]] }], options).available, false)
-  assert.equal(portfolioBalanceHistory([{ ...a, balanceHistory: [a.balanceHistory[0]] }, a], options).count, 1)
+  assert.equal(portfolioBalanceHistory([{ ...b, balanceHistory: [b.balanceHistory[0]] }, a], options).count, 2)
+})
+
+test('the last point is the current Carteira total; an unmeasured change is money in or out', () => {
+  // A: current balance derived from movements (1500) after its last measured balance (1300).
+  // C: only a current balance, no history. D: no date at all, enters on the latest date.
+  const withNow = { ...a, amount: 1500, balanceAsOf: '2026-03-01' }
+  const c = { id: 'c', name: 'C', currency: 'BRL', amount: 200, balanceAsOf: '2025-07-01' }
+  const d = { id: 'd', name: 'D', currency: 'BRL', amount: 50 }
+  const view = portfolioBalanceHistory([withNow, c, d], options)
+  assert.deepEqual(view.series.map(point => [point.date, point.balance, point.invested]), [
+    ['2025-01-01', 1000, 1000],
+    ['2025-07-01', 1300, 1200],
+    ['2026-01-01', 1500, 1300],
+    ['2026-03-01', 1750, 1550]
+  ])
+  assert.equal(view.unmeasured, true)
+  assert.equal(view.series.at(-1).balance, 1500 + 200 + 50)
+  // As one history: entries and unmeasured changes are flows, never yield.
+  assert.deepEqual(view.rows.map(row => row.flow), [0, 200, 100, 250])
+})
+
+test('the realized return of the portfolio chains the periods of the summed history', () => {
+  const year = { id: 'y', name: 'Y', currency: 'BRL', balanceHistory: [{ date: '2025-01-01', amount: 1000 }, { date: '2026-01-01', amount: 1100, flow: 0 }] }
+  const realized = portfolioBalanceHistory([year], options).realized
+  assert.equal(realized.status, 'ok')
+  assert.ok(Math.abs(realized.nominal - 0.1) < 1e-9)
+  // A bank account entering later and moving with salaries adds no yield.
+  const account = { id: 'k', name: 'Conta', currency: 'BRL', assetClass: 'cash', statementAccount: 'Inter:1', balanceHistory: [{ date: '2025-07-01', amount: 500 }, { date: '2026-01-01', amount: 900, flow: 400 }] }
+  const both = portfolioBalanceHistory([year, account], options).realized
+  // Second half: (2000 - 1500 - 400) / (1500 + 200). The account dilutes, it never adds.
+  assert.ok(Math.abs(both.nominal - 100 / 1700) < 1e-9)
 })
 
 test('foreign balances convert at today rate in every date and are listed', () => {

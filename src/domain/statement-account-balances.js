@@ -1,6 +1,7 @@
 import { currencies } from '../shared/currencies.js'
 import { investmentNativeAmount, round2, syncInvestmentCurrencies } from './investment-currency.js'
 import { investmentLimit } from './statement-investment-movements.js'
+import { recordBalanceSnapshot } from './calculated-return.js'
 
 // The closing balance of a bank statement is the money held in that account.
 // Each account and currency is one Caixa item in the Carteira, linked by
@@ -67,8 +68,10 @@ export function applyAccountBalances(rows, investments, { currency, exchangeRate
   let created = 0
   for (const row of selected) {
     const fields = { currency: row.currency, amount: Math.max(0, row.amount), nativeAmount: Math.max(0, row.amount), balanceAsOf: row.asOfDate, balanceSource: 'statement', statementAccount: row.sourceAccount, statementInvestmentName: accountBalanceName(row.currency) }
+    // Each closing balance is a point of the account history.
+    const withHistory = (account, previous) => ({ ...account, balanceHistory: recordBalanceSnapshot(account, previous, { currency, exchangeRates }) })
     if (row.target === newAccountTarget) {
-      next.push({ id: createId(), name: row.label, assetClass: 'cash', liquidity: 'available', monthlyContribution: 0, returnType: 'default', ...fields })
+      next.push(withHistory({ id: createId(), name: row.label, assetClass: 'cash', liquidity: 'available', monthlyContribution: 0, returnType: 'default', ...fields }, null))
       created++
       continue
     }
@@ -76,7 +79,7 @@ export function applyAccountBalances(rows, investments, { currency, exchangeRate
     if (index < 0) throw new TypeError('O item da Carteira escolhido para a conta não existe mais. Revise a importação.')
     const linked = linkedItem(row, investments)
     if ((linked && linked.id !== row.target) || (next[index].statementAccount && next[index].id !== linked?.id)) throw new TypeError('O item da Carteira escolhido já representa outra conta. Revise a importação.')
-    next[index] = { ...next[index], ...fields }
+    next[index] = withHistory({ ...next[index], ...fields }, next[index])
   }
   if (next.length > investmentLimit) throw new RangeError(`A Carteira aceita até ${investmentLimit} investimentos. Escolha itens existentes para as contas ou exclua algum antes de importar.`)
   return { investments: selected.length ? syncInvestmentCurrencies(next, currency, exchangeRates) : investments, updated: selected.length - created, created }

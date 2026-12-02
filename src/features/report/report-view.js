@@ -344,7 +344,7 @@ function portfolioBody(report) {
   const fee = chapter.feeImpact ? `<p class="report-note">Custos: sem eles, o patrimônio financeiro de ${chapter.feeImpact.year} seria até ${money(chapter.feeImpact.difference)} maior (${money(chapter.feeImpact.withoutFees)} contra ${money(chapter.feeImpact.withFees)}), em valor real.</p>` : ''
   const balanceFigure = (() => {
     const history = chapter.balanceHistory
-    if (!history?.available) return emptyState('Cada investimento precisa de pelo menos dois saldos informados, com data, para o gráfico aparecer.', { title: 'Saldo e valor aportado' })
+    if (!history?.available) return emptyState('O gráfico aparece quando houver saldos informados, com data, em pelo menos duas datas.', { title: 'Saldo e valor aportado' })
     const first = history.series[0], last = history.series.at(-1)
     const gain = last.balance - last.invested
     const foreign = history.foreign.length ? `Valores em ${history.foreign.join(', ')} convertidos pelo câmbio de hoje em todas as datas; a variação cambial entra no saldo e no aportado.` : ''
@@ -353,7 +353,7 @@ function portfolioBody(report) {
       body: balanceInvestedLine({ series: history.series, currency, label: `Saldo e valor aportado da carteira de ${shortMonth(first.date.slice(0, 7))} a ${shortMonth(last.date.slice(0, 7))}` }) + `<div class="report-chart-data">${table({ caption: 'Saldo e valor aportado da carteira por data de saldo', head: ['Data', 'Saldo', 'Aportado'], rows: history.series.map(row => [e(row.date.split('-').reverse().join('/')), money(row.balance), money(row.invested)]) })}</div>`,
       howToRead: 'Linha contínua: saldo informado. Degraus tracejados: primeiro saldo mais aplicações menos resgates. O espaço entre datas é proporcional ao tempo. Os pontos são registros, os trechos entre eles não são saldos medidos. A diferença entre as linhas é o ganho acumulado em dinheiro, não uma taxa de retorno.',
       source: `Saldos informados de ${history.count} ${history.count === 1 ? 'investimento' : 'investimentos'} com histórico, e aplicações e resgates vinculados.`,
-      premise: `${foreign}${history.estimated ? ' Parte do aportado é estimada pelo aporte mensal declarado.' : ''} Um investimento entra a partir do seu primeiro saldo. Mudanças no saldo também refletem aplicações e resgates.`.trim()
+      premise: `${foreign}${history.estimated ? ' Parte do aportado é estimada pelo aporte mensal declarado.' : ''} Um investimento entra a partir do seu primeiro saldo, e o último ponto é o saldo atual da Carteira. Mudanças no saldo também refletem aplicações e resgates.`.trim()
     })
   })()
   return head + allocation + balanceFigure + contribution + fee + diagnostics
@@ -584,29 +584,50 @@ function inflationCell(item) {
   return `${e(item.currency || '')} · ${e(label)}${when}`
 }
 
+// Why an investment has no realized return, instead of a blanket "no history".
+function historyReason(history, minimum = 90) {
+  if (!history) return 'Sem histórico'
+  if (history.status === 'cash') return 'Conta por extrato: entradas e saídas, sem rendimento'
+  if (history.status === 'implausible') return 'Variação não parece rendimento: aporte ou resgate sem registro?'
+  if (history.status === 'insufficient') return `${history.count} saldos, ${history.days} dias: mínimo ${minimum}`
+  if (history.count === 1) return `1 saldo, de ${formatReportDate(history.last)}: falta outro`
+  if (history.count > 1) return `${history.count} saldos, sem período válido`
+  return 'Sem saldo com data'
+}
+
 function realReturnQuestion(report, chapter) {
   const returns = chapter.returns
+  const portfolio = returns.portfolio
+  const portfolioWindow = portfolio ? `de ${e(shortMonth(String(portfolio.from).slice(0, 7)))} a ${e(shortMonth(String(portfolio.to).slice(0, 7)))}` : ''
   const brl = returns.inflationName === 'IPCA'
   const after = brl ? 'descontado o IPCA' : 'descontada a inflação'
   const hasRealized = finite(returns.realized)
   const answer = hasRealized
     ? `<p class="report-answer__line"><span class="report-answer__value">${toneRate1(returns.realized)}</span> ao ano, ${after}, nos investimentos com histórico de saldos</p><p class="report-answer__context">Premissa para os mesmos investimentos: ${toneRate1(returns.coveredExpected)} ao ano.</p>`
-    : `<p class="report-answer__line"><span class="report-answer__value">${toneRate1(returns.expected)}</span> ao ano, ${after}, pela premissa</p>`
+    : portfolio
+      ? `<p class="report-answer__line"><span class="report-answer__value">${toneRate1(portfolio.real)}</span> ao ano, ${after}, na carteira inteira pela soma dos saldos, ${portfolioWindow}</p><p class="report-answer__context">Premissa da carteira inteira: ${toneRate1(returns.expected)} ao ano. Nenhum investimento sozinho tem saldos suficientes para medir.</p>`
+      : `<p class="report-answer__line"><span class="report-answer__value">${toneRate1(returns.expected)}</span> ao ano, ${after}, pela premissa</p>`
+  const portfolioKpi = portfolio ? [{ label: 'Carteira inteira, realizado', value: toneRate1(portfolio.real), note: `Soma dos saldos, ${portfolioWindow}` }] : []
   const head = hasRealized ? kpis([
     { label: 'Realizado', value: toneRate1(returns.realized), note: `${pluralize(returns.coveredCount, 'investimento', 'investimentos')}, ${e(pct1(returns.coverage))} da carteira com histórico` },
     { label: 'Premissa para eles', value: toneRate1(returns.coveredExpected), note: 'Mesmos investimentos' },
+    ...portfolioKpi,
+    { label: 'Premissa da carteira inteira', value: toneRate1(returns.expected), note: 'Todos os investimentos' }
+  ]) : portfolio ? kpis([
+    ...portfolioKpi,
     { label: 'Premissa da carteira inteira', value: toneRate1(returns.expected), note: 'Todos os investimentos' }
   ]) : `<div class="report-empty" role="note"><p>Para medir o realizado, informe na Carteira os saldos de cada investimento com pelo menos ${returns.minimumWindowDays || 90} dias de intervalo. ${screenLink('/carteira', 'Informar saldos na Carteira')}</p></div>`
   const items = returns.items || []
   const rows = items.map(item => {
     const realized = item.realized
-    const window = realized ? `${e(shortMonth(String(realized.from).slice(0, 7)))} a ${e(shortMonth(String(realized.to).slice(0, 7)))}${realized.approximated ? '<span class="report-muted">, anualizada</span>' : ''}` : '<span class="report-muted">Sem histórico</span>'
+    const window = realized ? `${e(shortMonth(String(realized.from).slice(0, 7)))} a ${e(shortMonth(String(realized.to).slice(0, 7)))}${realized.approximated ? '<span class="report-muted">, anualizada</span>' : ''}` : `<span class="report-muted">${e(historyReason(item.history, returns.minimumWindowDays || 90))}</span>`
     return [e(item.name), { wrap: inflationCell(item) }, toneRate1(item.expected), realized ? toneRate1(realized.real) : '<span class="report-muted">—</span>', window, finite(item.difference) ? tonePoints(item.difference) : '—']
   })
   const tableHtml = items.length ? table({ caption: `Rendimento real de cada investimento, ${after}, ao ano`, head: ['Investimento', 'Moeda e índice', 'Esperado', 'Realizado', 'Janela', 'Diferença'], rows, className: 'report-table--compact report-table--reality' }) : ''
   const notes = [
     'Antes do imposto de renda. O realizado vem dos saldos informados e já está líquido de custos e do come-cotas; o esperado é a premissa do investimento, já sem o custo anual cadastrado.',
     'Diferença: realizado menos esperado, em pontos percentuais.',
+    portfolio && `Carteira inteira: soma dos saldos de todos os investimentos e contas, como em Evolução da carteira, na Carteira. Um investimento com um só saldo entra como aporte, e contas por extrato não rendem.${portfolio.foreign?.length ? ` ${portfolio.foreign.join(', ')} convertidos pelo câmbio de hoje em todas as datas.` : ''}${portfolio.estimatedFlows ? ' Parte dos aportes é estimada.' : ''}`,
     returns.anyApproximated && 'Janela fora de 10 a 14 meses: o rendimento foi anualizado e a inflação dos últimos 12 meses entra como aproximação.',
     returns.anyEstimatedFlows && 'Parte das aplicações e dos resgates foi estimada pelo aporte mensal declarado.',
     returns.anyEstimatedInflation && 'Sem índice oficial de 12 meses para a moeda (EUR, USD ou sem dado de mercado): o realizado usa a inflação esperada do plano, marcada como estimada.'

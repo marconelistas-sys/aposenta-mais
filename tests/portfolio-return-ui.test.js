@@ -72,7 +72,7 @@ test('Carteira: bloco do rendimento com ano seguinte, longo prazo, líquidos, tr
   withState(plan(), () => {
     const panel = panelOf(renderInvestments())
     const text = textOf(panel)
-    assert.match(panel, /<h2 id="portfolio-return-title">Rendimento da carteira \(fontes oficiais\)<\/h2>/)
+    assert.match(panel, /<h2 id="portfolio-return-title">Rendimento esperado da carteira<\/h2>/)
     assert.match(text, new RegExp(`Retorno real médio, ponderado pelo saldo\\. Longo prazo: a partir de \\d{4} Investimentos Em ${year + 1} Longo prazo`))
     assert.match(text, /Toda a carteira [−\d,]+% [−\d,]+% Só os líquidos [−\d,]+% [−\d,]+%/)
     assert.match(text, new RegExp(`Trajetória da carteira toda: ${year + 1}: [\\d,]+% · ${year + 2}: [\\d,]+% · .*longo prazo: [\\d,]+% ?\\.`))
@@ -285,4 +285,45 @@ test('fonte sem link e sem data, e link que não é https, nunca viram âncora',
   assert.equal(returnSourceHtml({ source: { label: 'Lâmina' }, returnSource: { label: 'Lâmina' } }), 'Fonte: Lâmina.')
   assert.equal(returnSourceHtml({ source: { label: 'X', url: 'javascript:alert(1)' }, returnSource: {} }), 'Fonte: X.')
   assert.equal(returnSourceHtml({ source: null, usesDefault: false }), 'Fonte não informada.')
+})
+
+const evolutionOf = html => html.match(/<section class="panel portfolio-evolution"[\s\S]*?<\/section>/)[0]
+const measuredPlan = () => {
+  const next = plan()
+  next.plan.investments = next.plan.investments.map(investment => investment.id !== 'prev' ? investment : { ...investment, balanceAsOf: '2026-11-24', balanceHistory: [{ date: '2025-11-24', amount: 135000, flow: 0 }, { date: '2026-11-24', amount: 150000, flow: 0 }] })
+  return next
+}
+
+test('Carteira: cada taxa mostra a origem, e o bloco traz a parcela medida e o realizado para comparar', () => {
+  withState(measuredPlan(), () => {
+    const panel = panelOf(renderInvestments())
+    const text = textOf(panel)
+    assert.match(panel, /<h2 id="portfolio-return-title">Rendimento esperado da carteira<\/h2>/)
+    const origin = id => textOf(panel.match(new RegExp(`<tr data-rate-origin="[a-z]+"><th scope="row">${id}</th>[\\s\\S]*?</tr>`))[0])
+    assert.match(origin('Previdência'), /Medido pelos saldos, de 24\/11\/2025 a 24\/11\/2026/)
+    assert.match(origin('CDB'), /Taxa informada sobre índice oficial/)
+    assert.match(origin('Outros'), /Padrão do plano/)
+    // Previdência is 150 000 of 280 000.
+    assert.match(text, /53,6% da carteira usa rendimento medido pelos saldos/)
+    assert.match(text, /Para comparar, o realizado: \+?[\d,]+% ao ano nominal/)
+  })
+})
+
+test('Carteira: Evolução da carteira soma tudo, mostra o realizado e esconde o gráfico com valores ocultos', () => {
+  withState(measuredPlan(), () => {
+    const panel = evolutionOf(renderInvestments())
+    const text = textOf(panel)
+    assert.match(text, /Evolução da carteira/)
+    // Previdência measured +15 000 over a year; the others enter on the latest date as money in.
+    assert.match(text, /Rendimento realizado da carteira: 11,1% ao ano nominal/)
+    assert.match(panel, /<details class="disclosure balance-history" data-balance-history open><summary>Gráfico e dados da carteira · 2 saldos/)
+    assert.match(panel, /role="img"/)
+  })
+  withState(measuredPlan(), () => {
+    const panel = evolutionOf(renderInvestments())
+    assert.match(textOf(panel), /Valores ocultos\. Gráfico oculto\./)
+    assert.match(textOf(panel), /Rendimento realizado da carteira: 11,1%/)
+    assert.doesNotMatch(renderInvestments(), /data-portfolio-measured-share/)
+  }, { hidden: true })
+  withState(plan(), () => assert.match(textOf(evolutionOf(renderInvestments())), /A evolução aparece quando houver saldos em duas datas/))
 })

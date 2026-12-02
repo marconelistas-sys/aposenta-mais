@@ -81,3 +81,32 @@ test('H3.1: quantas vezes a carteira cabe no custo de vida', () => {
   assert.equal(noCost.coverage.available, false)
   assert.equal(noCost.coverage.reason, 'cost')
 })
+
+test('cada investimento diz por que não tem realizado, em vez de "sem histórico"', () => {
+  const result = portfolioReality(plan([
+    { id: 'one', name: 'Um saldo', currency: 'BRL', amount: 1000, returnType: 'real', returnValue: 0.04, balanceAsOf: '2026-10-31', balanceHistory: [{ date: '2026-10-31', amount: 1000, flow: 0 }] },
+    { id: 'short', name: 'Curto', currency: 'BRL', amount: 1000, returnType: 'real', returnValue: 0.04, balanceHistory: [{ date: '2026-09-30', amount: 990, flow: 0 }, { date: '2026-10-31', amount: 1000, flow: 0 }] },
+    { id: 'jump', name: 'Salto', currency: 'BRL', amount: 5000, returnType: 'real', returnValue: 0.04, balanceHistory: history(1000, 5000) },
+    { id: 'bank', name: 'Conta', currency: 'BRL', amount: 900, assetClass: 'cash', statementAccount: 'Inter:1', returnType: 'default', balanceHistory: history(500, 900) },
+    { id: 'none', name: 'Sem saldo', currency: 'BRL', amount: 1000, returnType: 'real', returnValue: 0.04 }
+  ]), { currency: 'BRL', year: 2026, indicators })
+  assert.deepEqual(result.items.map(row => [row.id, row.history.status, row.history.count]), [
+    ['one', 'none', 1], ['short', 'insufficient', 2], ['jump', 'implausible', 2], ['bank', 'cash', 2], ['none', 'none', 0]
+  ])
+  assert.equal(result.items[1].history.days, 31)
+  assert.equal(result.items[0].history.last, '2026-10-31')
+})
+
+test('o realizado da carteira inteira soma os saldos, como na Carteira, e desconta a inflação oficial', () => {
+  const investments = [
+    { id: 'a', name: 'Fundo', currency: 'BRL', amount: 1100, returnType: 'real', returnValue: 0.04, balanceAsOf: '2026-10-31', balanceHistory: history(1000, 1100) },
+    { id: 'b', name: 'Novo', currency: 'BRL', amount: 500, returnType: 'real', returnValue: 0.04, balanceAsOf: '2026-10-31', balanceHistory: [{ date: '2026-10-31', amount: 500, flow: 0 }] }
+  ]
+  const result = portfolioReality(plan(investments), { currency: 'BRL', year: 2026, indicators, exchangeRates: { base: 'BRL', rates: { BRL: 1 } } })
+  const portfolio = result.returns.portfolio
+  // The new holding enters at the end and adds no yield: 10% nominal, deflated by IPCA.
+  near(portfolio.nominal, 0.1, 1e-9, 'nominal')
+  near(portfolio.real, 1.1 / 1.0458 - 1, 1e-9, 'real')
+  assert.deepEqual([portfolio.from, portfolio.to, portfolio.count], ['2025-10-31', '2026-10-31', 2])
+  assert.equal(portfolioReality(plan([investments[1]]), { currency: 'BRL', year: 2026, indicators }).returns.portfolio, null)
+})

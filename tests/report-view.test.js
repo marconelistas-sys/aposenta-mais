@@ -416,3 +416,20 @@ test('ponte do saldo: o título diz a diferença e a última linha soma os desvi
   assert.match(section, /Diferença no saldo[\s\S]*?Realizado menos planejado[\s\S]*?−CHF\s6\.510/)
   assert.doesNotMatch(section.slice(0, section.indexOf('<div class="sr-only">')), /Saldo depois/)
 })
+
+test('Sua carteira de verdade: cada investimento diz por que não tem realizado, e a carteira inteira mede pela soma', () => {
+  const state = reportFixtureState()
+  // Only one balance each: no investment alone has a realized return, the sum does.
+  state.plan.investments = state.plan.investments.map((item, index) => ({ ...item, balanceAsOf: index ? '2026-10-31' : '2025-10-31', balanceHistory: [{ date: index ? '2026-10-31' : '2025-10-31', amount: item.nativeAmount ?? item.amount, flow: 0 }] }))
+  const first = state.plan.investments[0]
+  state.plan.investments[0] = { ...first, balanceAsOf: '2026-10-31', balanceHistory: [...first.balanceHistory, { date: '2026-10-31', amount: Math.round((first.nativeAmount ?? first.amount) * 1.05 * 100) / 100, flow: 0 }] }
+  state.plan.investments[0].amount = state.plan.investments[0].balanceHistory.at(-1).amount
+  if (first.nativeAmount !== undefined) state.plan.investments[0].nativeAmount = state.plan.investments[0].amount
+  const report = buildFinancialReport(state, { today, goals: null, indicators: bundledEconomicIndicators })
+  const section = sectionOf(renderReportDocument(report), 'portfolioReality')
+  assert.doesNotMatch(section, /Sem histórico/)
+  assert.match(section, /1 saldo, de 31\/10\/2026: falta outro/)
+  assert.match(section, /<dt>Carteira inteira, realizado<\/dt>/)
+  assert.match(section, /Soma dos saldos, de out\/25 a out\/26/)
+  assert.match(section, /Carteira inteira: soma dos saldos de todos os investimentos e contas/)
+})

@@ -726,7 +726,7 @@ export function buildFinancialReport(state, { today = new Date(), goals, risk = 
   // ── Sua carteira de verdade (docs/product/carteira-real-e-multiplo-aposentadoria.md, Relatório A)
   function buildPortfolioReality() {
     const costMonthly = flow.monthCount ? flow.consumption / flow.monthCount : 0
-    const model = portfolioReality(state.plan, { currency, year: todayYear, indicators: economicIndicators, monthlyCost: costMonthly, costBasis: flow.basis, costMonths: flow.monthCount })
+    const model = portfolioReality(state.plan, { currency, year: todayYear, indicators: economicIndicators, monthlyCost: costMonthly, costBasis: flow.basis, costMonths: flow.monthCount, exchangeRates: state.exchangeRates })
     if (!model.count) return empty('Carteira não detalhada. Cadastre cada investimento com saldo, rendimento e custo anual na Carteira.', 'Sua carteira de verdade')
     const { returns, costs, coverage } = model
     const aboveName = returns.inflationName === 'IPCA' ? 'do IPCA' : 'da inflação'
@@ -737,7 +737,9 @@ export function buildFinancialReport(state, { today = new Date(), goals, risk = 
       available: true,
       headline: finite(returns.realized)
         ? text('Nos investimentos com histórico ({coverage} da carteira), o rendimento foi {rate} {direction} {index}. A premissa para eles é {expected}', { coverage: pct(returns.coverage), rate: pct(Math.abs(returns.realized)), direction: direction(returns.realized), index: word(aboveName), expected: pct(returns.coveredExpected, { signed: true }) })
-        : text('A premissa é render {rate} {direction} {index}. Ainda não há histórico de saldos para medir o realizado', { rate: pct(Math.abs(returns.expected ?? 0)), direction: direction(returns.expected ?? 0), index: word(aboveName) }),
+        : returns.portfolio
+          ? text('Na carteira inteira, pela soma dos saldos, o rendimento foi {rate} {direction} {index}. A premissa é {expected}', { rate: pct(Math.abs(returns.portfolio.real)), direction: direction(returns.portfolio.real), index: word(aboveName), expected: pct(returns.expected ?? 0, { signed: true }) })
+          : text('A premissa é render {rate} {direction} {index}. Ainda não há saldos suficientes para medir o realizado', { rate: pct(Math.abs(returns.expected ?? 0)), direction: direction(returns.expected ?? 0), index: word(aboveName) }),
       returns: {
         inflationName: returns.inflationName,
         expected: returns.expected,
@@ -749,9 +751,11 @@ export function buildFinancialReport(state, { today = new Date(), goals, risk = 
         anyApproximated: returns.anyApproximated,
         anyEstimatedFlows: returns.anyEstimatedFlows,
         minimumWindowDays: 90,
+        portfolio: returns.portfolio ? { real: returns.portfolio.real, nominal: returns.portfolio.nominal, from: returns.portfolio.from, to: returns.portfolio.to, days: returns.portfolio.days, count: returns.portfolio.count, estimatedFlows: returns.portfolio.estimatedFlows, foreign: returns.portfolio.foreign, inflation: { label: returns.portfolio.inflation.label, source: returns.portfolio.inflation.source } } : null,
         items: model.items.map(row => ({
           id: row.id, name: row.name, currency: row.currency, amount: money(row.amount), share: row.share, expected: row.expected, difference: row.difference,
           inflation: { label: row.inflation.label, source: row.inflation.source, rate: row.inflation.rate, lastMonth: row.inflation.lastMonth },
+          history: row.history,
           realized: row.realized ? { real: row.realized.real, nominal: row.realized.nominal, from: row.realized.from, to: row.realized.to, days: row.realized.days, approximated: row.realized.approximated, estimatedFlows: row.realized.estimatedFlows } : null
         }))
       },

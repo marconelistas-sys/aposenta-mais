@@ -83,10 +83,11 @@ function dataTable(model, currency, hidden) {
     <tbody>${model.points.map(point => `<tr><th scope="row">${escapeHtml(date(point.date))}</th>${hidden ? '' : `<td class="money-value">${escapeHtml(formatCurrency(point.amount, false, currency))}</td><td class="money-value">${point.flow ? escapeHtml(formatCurrency(point.flow, false, currency)) : '—'}</td><td>${point.flow ? (point.estimated ? 'estimado' : 'informado') : 'sem fluxo'}</td><td class="money-value">${escapeHtml(formatCurrency(point.invested, false, currency))}</td><td class="money-value">${escapeHtml(signed(point.gain, value => formatCurrency(value, false, currency)))}</td>`}<td>${model.hasDrawdown ? escapeHtml(pct(point.drawdown)) : '—'}</td></tr>`).join('')}</tbody></table></div></details>`
 }
 
-export function renderBalanceHistory(history, { currency = 'BRL', hidden = false } = {}) {
+// label and open let the whole portfolio reuse the chart with its own title, expanded.
+export function renderBalanceHistory(history, { currency = 'BRL', hidden = false, label = 'Histórico do saldo', open = false } = {}) {
   const model = balanceChartModel(history)
   if (model.count < 2) {
-    return `<details class="disclosure balance-history" data-balance-history><summary>Histórico do saldo</summary><p>Informe mais um saldo, com data, para ver a evolução.${model.count === 1 ? ` Hoje há 1 saldo, de ${escapeHtml(date(model.points[0].date))}.` : ''}</p></details>`
+    return `<details class="disclosure balance-history" data-balance-history${open ? ' open' : ''}><summary>${escapeHtml(label)}</summary><p>Informe mais um saldo, com data, para ver a evolução.${model.count === 1 ? ` Hoje há 1 saldo, de ${escapeHtml(date(model.points[0].date))}.` : ''}</p></details>`
   }
   const last = model.points.at(-1)
   const summary = `Em ${month(last.date)}: saldo ${formatCurrency(last.amount, false, currency)}, aportado ${formatCurrency(last.invested, false, currency)}, rendimento acumulado ${signed(last.gain, value => formatCurrency(value, false, currency))}${last.gainShare === null ? '' : ` (${signed(last.gainShare, pct)})`}.`
@@ -98,7 +99,7 @@ export function renderBalanceHistory(history, { currency = 'BRL', hidden = false
   const first = model.points[0].date
   const estimatedNote = model.allEstimated ? '<p class="balance-chart__note">Aportes estimados pelo valor mensal declarado; informe aplicações e resgates para confirmar.</p>' : ''
   const drawdown = model.hasDrawdown && status !== 'implausible'
-  return `<details class="disclosure balance-history" data-balance-history><summary>Histórico do saldo · ${model.count} saldos, de ${escapeHtml(month(first))} a ${escapeHtml(month(last.date))}</summary>
+  return `<details class="disclosure balance-history" data-balance-history${open ? ' open' : ''}><summary>${escapeHtml(label)} · ${model.count} saldos, de ${escapeHtml(month(first))} a ${escapeHtml(month(last.date))}</summary>
     <figure class="balance-chart" data-balance-chart>
       <figcaption><strong>Saldo e valor aportado</strong>${hidden ? '' : `<span>${escapeHtml(summary)}</span>`}</figcaption>
       ${hidden ? '<p>Valores ocultos. Gráfico oculto.</p>' : `<div role="img" aria-label="${escapeHtml(summary)}">${balanceChart(model, currency)}</div>

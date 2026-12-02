@@ -8,7 +8,7 @@ import { once } from 'node:events'
 import { chromium } from 'playwright'
 import { bundledEconomicIndicators } from '../src/shared/economic-indicators.js'
 
-// Rendimento da carteira (fontes oficiais): block, sources, derived and manual
+// Rendimento esperado da carteira: block, sources, derived and manual
 // default return, source form, hidden values and 320 px. See
 // docs/product/indicadores-mercado.md. Isolated database and browser profile.
 // Indicators and exchange rates are simulated in the browser: no request reaches
@@ -68,7 +68,7 @@ try {
   const block = page.locator('[data-portfolio-return]')
   await block.waitFor({ state: 'visible' })
   const text = (await block.innerText()).replace(/\s+/g, ' ')
-  assert.match(text, /Rendimento da carteira \(fontes oficiais\)/)
+  assert.match(text, /Rendimento esperado da carteira/)
   assert.equal(await block.getByRole('table', { name: /^Retorno real médio, ponderado pelo saldo\. Longo prazo: a partir de \d{4}$/ }).count(), 1)
   assert.match(text, new RegExp(`Trajetória da carteira toda: ${year + 1}: [−\\d,]+% · `))
   assert.match(text, /Premissas de mercado de 06\/11\/2026/)

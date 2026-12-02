@@ -35,8 +35,12 @@ export function sanitizeBalanceHistory(rows) {
   for (const row of rows) {
     const amount = Number(row?.amount)
     const flow = Number(row?.flow ?? 0)
-    if (!row || !validDate(row.date) || !Number.isFinite(amount) || amount < 0 || amount > 1e9 || !Number.isFinite(flow) || Math.abs(flow) > 1e9) continue
-    byDate.set(row.date, { date: row.date, amount: round2(amount), flow: round2(flow), ...(row.estimated === true ? { estimated: true } : {}) })
+    // entry: part of the flow that is a holding joining the summed portfolio
+    // on this date (portfolio history only). It is there at the end of the
+    // period, never in the middle.
+    const entry = Number(row?.entry ?? 0)
+    if (!row || !validDate(row.date) || !Number.isFinite(amount) || amount < 0 || amount > 1e9 || !Number.isFinite(flow) || Math.abs(flow) > 1e9 || !Number.isFinite(entry) || Math.abs(entry) > 1e9) continue
+    byDate.set(row.date, { date: row.date, amount: round2(amount), flow: round2(flow), ...(entry ? { entry: round2(entry) } : {}), ...(row.estimated === true ? { estimated: true } : {}) })
   }
   return [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date)).slice(-historyLimit)
 }
@@ -72,9 +76,27 @@ export function recordBalanceSnapshot(investment, previous, { items = [], curren
   }
   history = history.filter(row => row.date !== date)
   const before = history.filter(row => row.date < date).at(-1)
-  const { flow, estimated } = before ? periodFlow(investment, items, before.date, date, { currency, exchangeRates }) : { flow: 0, estimated: false }
-  history.push({ date, amount: round2(investmentNativeAmount(investment, currency)), flow, ...(estimated ? { estimated: true } : {}) })
+  const amount = round2(investmentNativeAmount(investment, currency))
+  // A bank account kept by its statements does not yield: salaries, payments
+  // and transfers move its balance, so the whole change is money in or out.
+  const { flow, estimated } = !before ? { flow: 0, estimated: false }
+    : isStatementBankAccount(investment) ? { flow: round2(amount - before.amount), estimated: false }
+      : periodFlow(investment, items, before.date, date, { currency, exchangeRates })
+  history.push({ date, amount, flow, ...(estimated ? { estimated: true } : {}) })
   return sanitizeBalanceHistory(history)
+}
+
+// The reported balance is always the last point of its history. Repairs
+// balances saved by imports that did not record the point (pension and bank
+// account balances, before 2026-12). A balance derived from movements linked
+// after the reported one is not a measurement and stays out.
+export function withCurrentBalancePoint(investment, options = {}) {
+  if (!validDate(investment?.balanceAsOf)) return investment
+  const base = investment.movementBase
+  if (base && base.date !== investment.balanceAsOf) return investment
+  const last = sanitizeBalanceHistory(investment.balanceHistory).at(-1)
+  if (last && last.date >= investment.balanceAsOf) return investment
+  return { ...investment, balanceHistory: recordBalanceSnapshot(investment, null, options) }
 }
 
 // Chain-linked modified Dietz: each period has a return (end - start - flow) /
@@ -91,7 +113,7 @@ export function calculatedReturn(history) {
   for (let index = 1; index < window.length; index++) {
     const start = window[index - 1], end = window[index]
     const span = days(start.date, end.date)
-    const base = start.amount + end.flow / 2
+    const base = start.amount + (end.flow - (end.entry || 0)) / 2
     if (span <= 0 || start.amount <= 0 || base <= 0) { growth = 1; covered = 0; estimated = false; from = null; continue }
     growth *= 1 + (end.amount - start.amount - end.flow) / base
     covered += span
@@ -106,9 +128,22 @@ export function calculatedReturn(history) {
   return { status: 'ok', nominal, days: covered, from, to: last.date, estimated }
 }
 
+// Cash item linked to a bank account statement (checking account). A savings
+// account typed by hand is cash too, but its interest is measured as yield.
+export function isStatementBankAccount(investment) {
+  return investment?.assetClass === 'cash' && Boolean(investment.statementAccount)
+}
+
+// A bank account records every balance change as money in or out, so its
+// history never measures a yield. It keeps the rate typed or the plan default.
+export function investmentCalculatedReturn(investment) {
+  if (isStatementBankAccount(investment)) return { status: 'cash' }
+  return calculatedReturn(investment?.balanceHistory)
+}
+
 // The calculated return applies only in 'calculated' mode with a usable window.
 export function activeCalculatedReturn(investment) {
   if (returnModeOf(investment) !== 'calculated') return null
-  const result = calculatedReturn(investment?.balanceHistory)
+  const result = investmentCalculatedReturn(investment)
   return result.status === 'ok' ? result : null
 }

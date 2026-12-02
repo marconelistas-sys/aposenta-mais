@@ -7,6 +7,7 @@ import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { chromium } from 'playwright'
 import { syntheticBbPdf } from './fixtures/bb-pdf.mjs'
+import { syntheticFunprespXlsx } from './fixtures/funpresp-xlsx.mjs'
 
 // Isolated database and browser. Optional supplied PDF is inspected locally.
 const directory = await mkdtemp(join(tmpdir(), 'fin2-pension-import-browser-'))
@@ -95,10 +96,32 @@ try {
   await page.reload()
   await page.locator('[data-open-local]').click()
   assert.deepEqual(await balances(), imported)
+  // Funpresp: contribution spreadsheet (xlsx, here saved as .txt) rebuilds the balance.
+  await page.evaluate(async () => {
+    const { state, updatePlan } = await import('/src/app/state.js')
+    updatePlan({ investments: [...state.plan.investments, { id: 'funpresp-test', name: 'Funpresp', assetClass: 'pension', currency: 'BRL', amount: 1000, monthlyContribution: 0, liquidity: 'restricted', returnType: 'ipca', returnValue: .04 }] })
+    state.valuesHidden = false
+    history.pushState(null, '', '/carteira')
+    window.dispatchEvent(new PopStateEvent('popstate'))
+  })
+  await page.locator('.pension-import summary').click()
+  await form.locator('[data-pension-import-file]').setInputFiles({ name: 'extratoFUNPRESP.txt', mimeType: 'text/plain', buffer: syntheticFunprespXlsx() })
+  await page.waitForFunction(() => document.querySelector('[name="pensionAmount"]')?.value === '3227')
+  assert.equal(await form.locator('[name="pensionDate"]').inputValue(), '2026-12-02')
+  assert.equal(await form.locator('[name="pensionInvestmentId"]').inputValue(), 'funpresp-test')
+  assert.match(await form.locator('[data-pension-import-status]').innerText(), /6 contribuições[\s\S]*922,0000 cotas[\s\S]*02\/12\/2026/)
+  await form.locator('[data-pension-review]').click()
+  assert.match(await form.locator('[data-pension-import-preview]').innerText(), /Histórico: 3 saldos mensais de 23\/12\/2024 a 24\/11\/2026/)
+  await form.locator('[data-pension-confirm]').click()
+  const funpresp = await page.evaluate(async () => (await import('/src/app/state.js')).state.plan.investments.find(item => item.id === 'funpresp-test'))
+  assert.deepEqual([funpresp.nativeAmount ?? funpresp.amount, funpresp.balanceAsOf, funpresp.statementAccount, funpresp.balanceHistory.length], [3227, '2026-12-02', 'funpresp:SJXX', 4])
+  // The Carteira now sums every balance in Evolução da carteira.
+  await page.locator('[data-portfolio-evolution]').waitFor()
+  assert.match(await page.locator('[data-portfolio-evolution]').innerText(), /Evolução da carteira/)
   await page.setViewportSize({ width: 390, height: 844 })
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true)
   assert.deepEqual(errors, [])
-  console.log('Previdência: PDF, revisão, confirmação, patrimônio, persistência e reimportação validados.')
+  console.log('Previdência: PDF, revisão, confirmação, patrimônio, persistência, reimportação e planilha Funpresp validados.')
 
 } finally {
   await browser?.close()
