@@ -419,3 +419,18 @@ test('API impede gravação sem revisão e retorna conflito para revisão antiga
   assert.equal(stale.status, 409)
   assert.match(stale.body.error, /cópia remota mudou/)
 })
+
+test('plano acima do limite da tabela retorna mensagem clara, não falha de acesso', async () => {
+  const handler = createAuthHandler({ env, fetchImpl: async url => {
+    if (url.endsWith('/auth/v1/user')) return { ok: true, json: async () => ({ id: 'user-1' }) }
+    // PostgREST: check constraint financial_plans_payload_size violated.
+    return { ok: false, status: 400, json: async () => ({ code: '23514', message: 'new row for relation "financial_plans" violates check constraint "financial_plans_payload_size"' }) }
+  } })
+  const result = await call(handler, '/api/sync/data', {
+    method: 'POST',
+    body: { acceptedSyncConsent: true, consentVersion: syncConsentVersion, expectedUpdatedAt: null, state: { plan: {} } },
+    headers: { origin: env.APP_ORIGIN, cookie: 'aposenta-access=access-secret' }
+  })
+  assert.equal(result.status, 413)
+  assert.match(result.body.error, /grande demais/)
+})

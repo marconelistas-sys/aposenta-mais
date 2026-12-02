@@ -55,6 +55,8 @@ export function createSupabaseData({ url, anonKey, fetchImpl = fetch }) {
         })
       } catch (error) {
         if (error.code === '23505') throw new SupabaseDataError(409, 'sync_conflict')
+        // Check constraint financial_plans_payload_size.
+        if (error.code === '23514') throw new SupabaseDataError(413, 'payload_too_large')
         throw error
       }
       if (!Array.isArray(rows) || rows.length !== 1) throw new SupabaseDataError(409, 'sync_conflict')

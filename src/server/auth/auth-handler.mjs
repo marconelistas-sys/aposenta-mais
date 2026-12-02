@@ -341,6 +341,8 @@ export function createAuthHandler({
     } catch (error) {
       if (isSyncPath && error.code === 'sync_conflict') {
         json(response, 409, { error: 'A cópia remota mudou. Consulte a versão atual e escolha qual manter.' })
+      } else if (isSyncPath && error.code === 'payload_too_large') {
+        json(response, 413, { error: 'O plano ficou grande demais para a cópia remota. Nenhum dado foi alterado. Os dados continuam salvos neste navegador.' })
       } else if (error instanceof SyntaxError || error instanceof RangeError) {
         json(response, 400, { error: 'Requisição inválida.' })
       } else if (url.pathname === '/api/auth/login') {
