@@ -10,6 +10,7 @@ import { chromium } from 'playwright'
 import { syntheticBbPdf } from './fixtures/bb-pdf.mjs'
 import { syntheticTkbPdf } from './fixtures/tkb-pdf.mjs'
 import { syntheticRendimentoPdf } from './fixtures/rendimento-pdf.mjs'
+import { syntheticInterCsv } from './fixtures/inter-csv.mjs'
 import { syntheticSwissquotePdf } from './fixtures/swissquote-pdf.mjs'
 
 // Always start a separate server, database and browser profile. Never use an
@@ -154,8 +155,15 @@ try {
   await page.locator('[data-statement-confirm]').click()
   const swissquoteItems = (await cashItems()).filter(item => item[0].startsWith('Conta Swissquote'))
   assert.deepEqual(swissquoteItems, [['Conta Swissquote (CHF)', 1234.5, '2026-10-31'], ['Conta Swissquote (USD)', 950, '2026-10-31']])
+  // Banco Inter: CSV newest first with running balance; the last balance goes to Patrimônio.
+  await upload({ name: 'Extrato Inter.csv', mimeType: 'text/csv', buffer: Buffer.from(syntheticInterCsv()) })
+  assert.match(await page.locator('[data-statement-review-dialog]').innerText(), /Formato detectado: Banco Inter \(BRL\)/)
+  assert.equal(await page.locator('[data-statement-row]').count(), 7)
+  assert.match(await page.locator('[data-statement-account-review]').innerText(), /Conta Inter \(BRL\)[\s\S]*1.033,00 em 30\/11\/2026/)
+  await page.locator('[data-statement-confirm]').click()
+  assert.deepEqual((await cashItems()).find(item => item[0] === 'Conta Inter (BRL)'), ['Conta Inter (BRL)', 1033, '2026-11-30'])
   assert.deepEqual(errors, [])
-  console.log(`BB validado: ${expected.raw} movimentos, ${expected.budget} lançamentos de orçamento, ${expected.transfers} aplicações/resgates separados, seis prestações preservadas, conciliação, cobertura mínima da análise, reimportação, lote misto de 12 PDFs com TKB, saldo final da conta no Patrimônio e extratos Banco Rendimento e Swissquote.`)
+  console.log(`BB validado: ${expected.raw} movimentos, ${expected.budget} lançamentos de orçamento, ${expected.transfers} aplicações/resgates separados, seis prestações preservadas, conciliação, cobertura mínima da análise, reimportação, lote misto de 12 PDFs com TKB, saldo final da conta no Patrimônio e extratos Banco Rendimento, Swissquote e Banco Inter (CSV).`)
 } finally {
   await browser?.close()
   const exited = once(server, 'exit')

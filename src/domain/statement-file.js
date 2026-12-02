@@ -1,6 +1,7 @@
 import { inspectStatementText } from './statement-import.js'
 import { parsePdfStatement } from './pdf-statement.js'
 import { isPensionStatement, parsePensionBalance } from './pension-balance-import.js'
+import { isInterStatement, parseInterStatement } from './inter-statement.js'
 
 // Retain coordinates so the debit and credit columns remain distinct.
 export function pdfTextLines(items) {
@@ -24,7 +25,7 @@ export async function readStatementFile(file, options = {}) {
   if (!file || !file.size || file.size > 1024 * 1024) throw new TypeError('Selecione um arquivo de até 1 MB.')
   let text, sourceAccount, format, period, internalTransferReferences, creditCardBill, investmentBalances, accountBalances
   const pdf = /\.pdf$/i.test(file.name) || file.type === 'application/pdf'
-  const rawText = pdf ? await readPdfText(file) : await file.text()
+  const rawText = pdf ? await readPdfText(file) : await readText(file)
   if (isPensionStatement(rawText)) {
     const snapshot = parsePensionBalance(rawText)
     return { text: rawText, inspection: {
@@ -34,8 +35,9 @@ export async function readStatementFile(file, options = {}) {
       rows: [], totalRows: 0, truncatedRows: 0, investmentBalances: [snapshot]
     } }
   }
-  if (/\.pdf$/i.test(file.name) || file.type === 'application/pdf') {
-    const parsed = parsePdfStatement(rawText)
+  const inter = !pdf && isInterStatement(rawText)
+  if (pdf || inter) {
+    const parsed = inter ? parseInterStatement(rawText) : parsePdfStatement(rawText)
     text = parsed.text
     sourceAccount = parsed.sourceAccount
     format = parsed.format
@@ -59,6 +61,14 @@ export async function readStatementFile(file, options = {}) {
     for (const row of inspection.rows) row.internalTransfer = internalTransferReferences.has(row.cells[inspection.suggestedMapping.reference])
   }
   return { text, inspection }
+}
+
+// Bank CSV exports are UTF-8 or Windows-1252. Invalid UTF-8 means the latter,
+// so accented headers and names such as "Lançamento" stay readable.
+async function readText(file) {
+  const text = await file.text()
+  if (!text.includes('\uFFFD') || typeof file.arrayBuffer !== 'function') return text
+  return new TextDecoder('windows-1252').decode(await file.arrayBuffer())
 }
 
 export async function readPdfText(file) {
