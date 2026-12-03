@@ -34,7 +34,7 @@ export function balanceChartModel(history, { limit } = {}) {
     const drawdown = index / peak - 1
     if (drawdown < maxDrawdown.value) maxDrawdown = { value: drawdown, from: peakDate, to: row.date }
     const gain = row.amount - invested
-    return { date: row.date, amount: row.amount, flow: row.flow, estimated: row.estimated === true, invested: Math.round(invested * 100) / 100, gain: Math.round(gain * 100) / 100, gainShare: invested > 0 ? gain / invested : null, index, drawdown, peakDate, restart }
+    return { date: row.date, amount: row.amount, flow: row.flow, entry: row.entry || 0, estimated: row.estimated === true, invested: Math.round(invested * 100) / 100, gain: Math.round(gain * 100) / 100, gainShare: invested > 0 ? gain / invested : null, index, drawdown, peakDate, restart }
   })
   return {
     points,

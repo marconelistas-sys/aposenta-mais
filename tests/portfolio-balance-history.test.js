@@ -91,28 +91,28 @@ const monthly = (from, count, day = '01') => Array.from({ length: count }, (_, i
   return { date: date.toISOString().slice(0, 10), amount: 1000 + index * 10, flow: 0 }
 })
 
-test('period: cut counted back from the last date, inclusive, restarting the amount invested', async () => {
+test('period: last N calendar months, inclusive, restarting the amount invested', async () => {
   const { windowBalanceRows } = await import('../src/domain/portfolio-balance-history.js')
-  const rows = [{ date: '2024-11-30', amount: 900, flow: 0 }, { date: '2025-11-30', amount: 1000, flow: 50, entry: 50, estimated: true }, { date: '2026-06-01', amount: 1100, flow: 20 }, { date: '2026-11-30', amount: 1200, flow: 0 }]
-  // One year is 365 days: 2025-11-30 is exactly on the edge and stays in.
-  assert.deepEqual(windowBalanceRows(rows, '1a'), [{ date: '2025-11-30', amount: 1000, flow: 0 }, rows[2], rows[3]])
-  assert.deepEqual(windowBalanceRows(rows, '6m').map(row => row.date), ['2026-06-01', '2026-11-30'])
-  assert.equal(windowBalanceRows(rows, '6m')[0].flow, 0)
-  // Two years is 730 days, the window of the realized return.
-  assert.equal(windowBalanceRows(rows, '2a'), rows)
-  assert.equal(windowBalanceRows(rows, 'all'), rows)
-  assert.equal(windowBalanceRows(rows, 'xyz'), rows)
-  assert.deepEqual(windowBalanceRows([], '1a'), [])
+  const rows = [{ date: '2024-11-30', amount: 900, flow: 0 }, { date: '2026-08-30', amount: 1000, flow: 50, entry: 50, estimated: true }, { date: '2026-10-15', amount: 1100, flow: 20 }, { date: '2026-11-30', amount: 1200, flow: 0 }]
+  // Three months before 30/11 is 30/08, on the edge and kept.
+  assert.deepEqual(windowBalanceRows(rows, 3), [{ date: '2026-08-30', amount: 1000, flow: 0 }, rows[2], rows[3]])
+  assert.deepEqual(windowBalanceRows(rows, 1).map(row => row.date), ['2026-11-30'])
+  assert.deepEqual(windowBalanceRows(rows, 2).map(row => [row.date, row.flow]), [['2026-10-15', 0], ['2026-11-30', 0]])
+  // 31 May minus 3 months is 28 February, the last day of that month.
+  assert.deepEqual(windowBalanceRows([{ date: '2026-02-27', amount: 1, flow: 0 }, { date: '2026-02-28', amount: 2, flow: 0 }, { date: '2026-05-31', amount: 3, flow: 0 }], 3).map(row => row.date), ['2026-02-28', '2026-05-31'])
+  assert.equal(windowBalanceRows(rows, 24), rows)
+  for (const months of [0, -1, 2.5, null, undefined, 'x']) assert.equal(windowBalanceRows(rows, months), rows)
+  assert.deepEqual(windowBalanceRows([], 3), [])
 })
 
-test('period: offers Tudo and only the periods that cut something and keep two dates', async () => {
-  const { availablePortfolioWindows, portfolioWindows } = await import('../src/domain/portfolio-balance-history.js')
-  assert.deepEqual(portfolioWindows.map(option => [option.key, option.days]), [['6m', 183], ['1a', 365], ['2a', 730], ['all', null]])
-  const keys = rows => availablePortfolioWindows(rows).map(option => option.key)
-  assert.deepEqual(keys(monthly('2023-12', 36)), ['6m', '1a', '2a', 'all'])
-  assert.deepEqual(keys(monthly('2026-08', 4)), ['all'])
-  // Only the last date within six months: 6 meses would show one point.
-  assert.deepEqual(keys([{ date: '2024-11-30', amount: 1, flow: 0 }, { date: '2025-11-30', amount: 2, flow: 0 }, { date: '2026-11-30', amount: 3, flow: 0 }]), ['1a', 'all'])
+test('period: the slider goes from the shortest period with two dates to the whole history', async () => {
+  const { portfolioWindowRange, defaultPortfolioMonths } = await import('../src/domain/portfolio-balance-history.js')
+  assert.equal(defaultPortfolioMonths, 3)
+  assert.deepEqual(portfolioWindowRange(monthly('2023-12', 36)), { min: 1, max: 35 })
+  assert.deepEqual(portfolioWindowRange([{ date: '2023-12-28', amount: 1, flow: 0 }, { date: '2026-09-20', amount: 2, flow: 0 }, { date: '2026-11-28', amount: 3, flow: 0 }]), { min: 3, max: 35 })
+  // Two dates, or every date inside the shortest period: nothing to choose.
+  assert.equal(portfolioWindowRange(monthly('2025-01', 2)), null)
+  assert.equal(portfolioWindowRange([{ date: '2026-11-01', amount: 1, flow: 0 }, { date: '2026-11-10', amount: 2, flow: 0 }, { date: '2026-11-20', amount: 3, flow: 0 }]), null)
 })
 
 test('the summed realized return uses every date, not the 36 points kept per investment', () => {

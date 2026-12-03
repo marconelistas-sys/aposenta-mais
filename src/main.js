@@ -143,7 +143,7 @@ import {
   renderRegister
 } from './features/auth/auth.js'
 import { renderPremium } from './features/premium/premium.js'
-import { allocationView, portfolioEvolutionView, renderInvestments } from './features/investments/investments.js'
+import { allocationView, portfolioEvolutionChart, portfolioEvolutionView, renderInvestments } from './features/investments/investments.js'
 import { trackProductEvent } from './app/product-events.js'
 import { categoryById } from './data/cash-flow-categories.js'
 import { loadExchangeRates } from './app/exchange-rate-state.js'
@@ -925,6 +925,23 @@ function updateBudgetReferenceMonth(month, focusSelector = '[data-reference-mont
 
 installBalanceChartInteractions(document)
 
+// Period slider of "Evolução da carteira": redraws only the chart while it
+// moves, so dragging and the keyboard keep working on the same slider.
+document.addEventListener('input', event => {
+  const range = event.target.closest?.('[data-portfolio-window-range]')
+  if (!range) return
+  portfolioEvolutionView.months = Number(range.value)
+  const panel = range.closest('[data-portfolio-evolution]')
+  const current = panel?.querySelector('[data-balance-history]')
+  if (!current) return
+  const { label, chart } = portfolioEvolutionChart()
+  const open = current.open
+  current.outerHTML = chart
+  panel.querySelector('[data-balance-history]').open = open
+  range.setAttribute('aria-valuetext', label)
+  panel.querySelector('[data-portfolio-window-value]').textContent = label
+})
+
 document.addEventListener('click', async (event) => {
   if (!sessionReady) { event.preventDefault(); return }
   const monthStep = event.target.closest('[data-budget-month-step]')
@@ -1651,14 +1668,6 @@ document.addEventListener('click', async (event) => {
       render()
       showToast(migrationToggle.dataset.resolveMigration ? 'Pendência marcada como resolvida. O alerta sai da avaliação.' : 'Pendência reaberta.')
     } catch (error) { showToast(error.message) }
-    return
-  }
-
-  const portfolioWindow = event.target.closest('[data-portfolio-window]')
-  if (portfolioWindow) {
-    portfolioEvolutionView.window = portfolioWindow.dataset.portfolioWindow
-    render()
-    app.querySelector('[data-portfolio-window][aria-pressed="true"]')?.focus({ preventScroll: true })
     return
   }
 

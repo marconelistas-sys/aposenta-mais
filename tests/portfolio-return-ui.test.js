@@ -328,10 +328,10 @@ test('Carteira: Evolução da carteira soma tudo, mostra o realizado e esconde o
   withState(plan(), () => assert.match(textOf(evolutionOf(renderInvestments())), /A evolução aparece quando houver saldos em duas datas/))
 })
 
-test('Carteira: período da Evolução da carteira, 1 ano por padrão, só no painel e sem mudar o realizado', () => {
+test('Carteira: período da Evolução da carteira por controle deslizante, 3 meses por padrão, só no painel e sem mudar o realizado', () => {
   const longPlan = () => {
     const next = plan()
-    next.plan.investments = next.plan.investments.map(investment => investment.id !== 'prev' ? investment : { ...investment, balanceAsOf: '2026-11-24', balanceHistory: [{ date: '2023-11-24', amount: 110000, flow: 0 }, { date: '2024-11-24', amount: 120000, flow: 0 }, { date: '2025-11-24', amount: 135000, flow: 0 }, { date: '2026-11-24', amount: 150000, flow: 0 }] })
+    next.plan.investments = next.plan.investments.map(investment => investment.id !== 'prev' ? investment : { ...investment, balanceAsOf: '2026-11-24', balanceHistory: [{ date: '2023-11-24', amount: 110000, flow: 0 }, { date: '2025-11-24', amount: 135000, flow: 0 }, { date: '2026-09-24', amount: 146000, flow: 0 }, { date: '2026-11-24', amount: 150000, flow: 0 }] })
     return next
   }
   const realizedOf = panel => textOf(panel.match(/<p class="portfolio-return__path" data-portfolio-realized>[\s\S]*?<\/p>/)[0])
@@ -339,39 +339,40 @@ test('Carteira: período da Evolução da carteira, 1 ano por padrão, só no pa
     withState(longPlan(), () => {
       const html = renderInvestments()
       const panel = evolutionOf(html)
-      const buttons = [...panel.matchAll(/data-portfolio-window="(\w+)" aria-pressed="(true|false)">([^<]+)</g)].map(match => [match[1], match[2], match[3]])
-      // 6 meses would keep a single date, so it is not offered.
-      assert.deepEqual(buttons, [['1a', 'true', '1 ano'], ['2a', 'false', '2 anos'], ['all', 'false', 'Tudo']])
-      assert.match(panel, /role="group" aria-labelledby="portfolio-window-label"><span id="portfolio-window-label" class="chart-window__label">Período<\/span>/)
-      assert.match(panel, /Gráfico e dados da carteira · 2 datas, de 11\/2025 a 11\/2026<\/summary><div class="chart-window"/)
+      assert.match(panel, /<label for="portfolio-window" class="chart-window__label">Período<\/label>\s*<output for="portfolio-window" class="chart-window__value" data-portfolio-window-value>Últimos 3 meses<\/output>/)
+      assert.match(panel, /<input id="portfolio-window" class="chart-window__range" type="range" min="2" max="36" step="1" value="3" aria-valuetext="Últimos 3 meses" data-portfolio-window-range>/)
+      assert.match(panel, /<span>2 meses<\/span><span>Tudo<\/span>/)
+      assert.match(panel, /Gráfico e dados da carteira · 2 datas, de 09\/2026 a 11\/2026<\/summary>/)
       assert.match(textOf(panel), /rendimento no período/)
-      assert.match(textOf(panel), /No período, o aportado parte do saldo de 24\/11\/2025/)
-      const yearRealized = realizedOf(panel)
+      assert.match(textOf(panel), /No período, o aportado parte do saldo de 24\/09\/2026/)
+      const shortRealized = realizedOf(panel)
       // The cards keep their own chart, with no period control.
-      for (const card of html.match(/<article class="investment-card[\s\S]*?<\/article>/g) || []) assert.doesNotMatch(card, /data-portfolio-window/)
+      const cards = html.match(/<article class="investment-card[\s\S]*?<\/article>/g)
+      assert.ok(cards.length > 0)
+      for (const card of cards) assert.doesNotMatch(card, /data-portfolio-window/)
 
-      portfolioEvolutionView.window = 'all'
+      portfolioEvolutionView.months = 36
       const whole = evolutionOf(renderInvestments())
-      assert.match(whole, /data-portfolio-window="all" aria-pressed="true"/)
+      assert.match(whole, /data-portfolio-window-value>Todo o histórico, desde 11\/2023</)
       assert.match(whole, /Gráfico e dados da carteira · 4 datas, de 11\/2023 a 11\/2026/)
       assert.match(textOf(whole), /rendimento acumulado/)
-      assert.equal(realizedOf(whole), yearRealized)
+      assert.equal(realizedOf(whole), shortRealized)
 
-      // A period that no longer cuts anything shows as Tudo.
-      portfolioEvolutionView.window = '6m'
-      assert.match(evolutionOf(renderInvestments()), /data-portfolio-window="all" aria-pressed="true"/)
+      // Below the shortest period with two dates, the slider starts at it.
+      portfolioEvolutionView.months = 1
+      assert.match(evolutionOf(renderInvestments()), /value="2" aria-valuetext="Últimos 2 meses"/)
     })
-    portfolioEvolutionView.window = '1a'
+    portfolioEvolutionView.months = 3
     withState(longPlan(), () => {
       const panel = evolutionOf(renderInvestments())
-      const control = panel.match(/<div class="chart-window"[\s\S]*?<\/div>/)[0]
-      assert.match(control, /aria-pressed="true">1 ano/)
+      const control = panel.match(/<div class="chart-window"[\s\S]*?<\/div>\s*<\/div>/)[0]
+      assert.match(control, /Últimos 3 meses/)
       assert.doesNotMatch(control, /R\$|CHF|\d+,\d/)
       assert.match(textOf(panel), /Valores ocultos\. Gráfico oculto\./)
     }, { hidden: true })
-    // Two dates a year apart: no period cuts anything, so no control.
+    // Two dates a year apart: nothing to choose, so no slider.
     withState(measuredPlan(), () => assert.doesNotMatch(renderInvestments(), /data-portfolio-window/))
   } finally {
-    portfolioEvolutionView.window = '1a'
+    portfolioEvolutionView.months = 3
   }
 })
