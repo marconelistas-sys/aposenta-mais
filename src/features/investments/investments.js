@@ -3,7 +3,7 @@ import { renderPensionImport } from './pension-import.js'
 import { renderLiquidity, liquidityLabels } from './liquidity.js'
 import { retirementContributionSchedules } from '../../domain/cash-flow.js'
 import { renderBalanceHistory } from '../../shared/balance-history-chart.js'
-import { availablePortfolioWindows, defaultPortfolioWindow, portfolioBalanceHistory, windowBalanceRows } from '../../domain/portfolio-balance-history.js'
+import { defaultPortfolioMonths, portfolioBalanceHistory, portfolioWindowRange, windowBalanceRows } from '../../domain/portfolio-balance-history.js'
 import { activeCalculatedReturn, investmentCalculatedReturn, minimumWindowDays, returnModeOf } from '../../domain/calculated-return.js'
 import { nominalToRealReturn, balanceCurrencyInflation, resolveInvestmentRealReturn, resolveGrossInvestmentRealReturn, investmentAccumulationFactors, investmentAnnualFee, investmentExposureShare } from '../../domain/investment-returns.js'
 import { diagnosePortfolio } from '../../domain/portfolio-diagnostics.js'
@@ -346,15 +346,32 @@ function realizedReturnText(realized) {
   return 'Ainda sem saldos suficientes para medir.'
 }
 
-// Period of the "Evolução da carteira" chart. A screen preference, kept in
-// memory only: it never enters the saved plan.
-export const portfolioEvolutionView = { window: defaultPortfolioWindow }
+// Period of the "Evolução da carteira" chart, in months. A screen preference,
+// kept in memory only: it never enters the saved plan.
+export const portfolioEvolutionView = { months: defaultPortfolioMonths }
 
-// One button per period that changes the chart. A chosen period that no longer
-// cuts anything shows as Tudo.
-function portfolioWindowControl(options, active) {
-  if (options.length < 2) return ''
-  return `<div class="chart-window" role="group" aria-labelledby="portfolio-window-label"><span id="portfolio-window-label" class="chart-window__label">Período</span>${options.map(option => `<button type="button" class="chart-window__option" data-portfolio-window="${option.key}" aria-pressed="${option.key === active}">${escapeHtml(option.label)}</button>`).join('')}</div>`
+const shortMonth = value => `${value.slice(5, 7)}/${value.slice(0, 4)}`
+
+// Chart of the panel for the chosen period. Also redrawn alone while the
+// slider moves, so the slider itself is never replaced under the pointer.
+export function portfolioEvolutionChart(view = portfolioBalanceHistory(state.plan.investments || [], { currency: state.currency, exchangeRates: state.exchangeRates })) {
+  const range = portfolioWindowRange(view.rows)
+  const months = range ? Math.min(Math.max(Number(portfolioEvolutionView.months) || defaultPortfolioMonths, range.min), range.max) : null
+  const rows = range && months < range.max ? windowBalanceRows(view.rows, months) : view.rows
+  const label = !range ? '' : months >= range.max ? `Todo o histórico, desde ${shortMonth(view.rows[0].date)}` : months === 1 ? 'Último mês' : `Últimos ${months} meses`
+  const chart = renderBalanceHistory(rows, { currency: state.currency, hidden: state.valuesHidden, label: 'Gráfico e dados da carteira', open: true, limit: Infinity, unit: 'datas', period: rows === view.rows ? null : rows[0].date })
+  return { range, months, label, chart }
+}
+
+// Slider from the shortest period with two dates to the whole history.
+function portfolioWindowControl({ range, months, label }) {
+  if (!range) return ''
+  return `<div class="chart-window" data-portfolio-window>
+    <label for="portfolio-window" class="chart-window__label">Período</label>
+    <output for="portfolio-window" class="chart-window__value" data-portfolio-window-value>${escapeHtml(label)}</output>
+    <input id="portfolio-window" class="chart-window__range" type="range" min="${range.min}" max="${range.max}" step="1" value="${months}" aria-valuetext="${escapeHtml(label)}" data-portfolio-window-range>
+    <div class="chart-window__ends" aria-hidden="true"><span>${range.min} ${range.min === 1 ? 'mês' : 'meses'}</span><span>Tudo</span></div>
+  </div>`
 }
 
 // Panel "Evolução da carteira": every investment and account summed in the plan
@@ -374,10 +391,8 @@ function portfolioEvolutionPanel() {
     ${header}
     <p class="portfolio-return__path" data-portfolio-realized><span class="portfolio-return__label">Rendimento realizado da carteira:</span> ${realizedReturnText(view.realized)}</p>
     ${(() => {
-      const options = availablePortfolioWindows(view.rows)
-      const active = options.some(option => option.key === portfolioEvolutionView.window) ? portfolioEvolutionView.window : 'all'
-      const rows = windowBalanceRows(view.rows, active)
-      return renderBalanceHistory(rows, { currency: state.currency, hidden: state.valuesHidden, label: 'Gráfico e dados da carteira', open: true, limit: Infinity, unit: 'datas', toolbar: portfolioWindowControl(options, active), period: rows === view.rows ? null : rows[0].date })
+      const evolution = portfolioEvolutionChart(view)
+      return `${portfolioWindowControl(evolution)}${evolution.chart}`
     })()}
     <ul class="portfolio-evolution__notes">${notes.map(note => `<li>${escapeHtml(note)}</li>`).join('')}</ul>
   </section>`

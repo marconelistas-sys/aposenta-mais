@@ -111,3 +111,31 @@ test('a period restarts the amount invested and names the gain of the period', (
   assert.match(whole, /rendimento acumulado/)
   assert.doesNotMatch(whole, /no período/)
 })
+
+test('no text leaves the chart: y labels without currency fit the left gutter, direct labels sit in the right one', () => {
+  const rows = [{ date: '2023-12-01', amount: 120000, flow: 0 }, { date: '2026-09-01', amount: 1180000, flow: 1000000, entry: 1000000 }, { date: '2026-11-01', amount: 1200000, flow: 0 }]
+  const html = renderBalanceHistory(rows, { currency: 'CHF' })
+  const svg = html.match(/<svg[\s\S]*?<\/svg>/)[0]
+  const texts = [...svg.matchAll(/<text x="([\d.]+)" y="([\d.-]+)" text-anchor="(\w+)" class="balance-chart__(tick|direct)">([^<]+)<\/text>/g)].map(match => ({ x: Number(match[1]), y: Number(match[2]), anchor: match[3], text: match[5] }))
+  assert.deepEqual(texts.filter(item => item.anchor === 'end' && /mil|mi$|^0$/.test(item.text)).map(item => item.text), ['0', '600\u00a0mil', '1,2\u00a0mi'])
+  // The point readouts keep the currency; the axis labels do not.
+  assert.ok(texts.every(item => !/CHF/.test(item.text)))
+  assert.match(html, /<strong>Saldo e valor aportado, em CHF<\/strong>/)
+  // Width per character: 6.8 for the axis (measured near 6 in the browser), 7.4 for the bold direct labels.
+  for (const item of texts) {
+    const width = item.text.length * (['Saldo', 'Aportado'].includes(item.text) ? 7.4 : 6.8)
+    const left = item.anchor === 'start' ? item.x : item.anchor === 'end' ? item.x - width : item.x - width / 2
+    assert.ok(left >= 0 && left + width <= 360, `${item.text} em ${left.toFixed(1)}..${(left + width).toFixed(1)}`)
+    assert.ok(item.y >= 10 && item.y <= 200, `${item.text} em y=${item.y}`)
+  }
+  const saldo = texts.find(item => item.text === 'Saldo'), aportado = texts.find(item => item.text === 'Aportado')
+  assert.ok(Math.abs(saldo.y - aportado.y) >= 17, 'Saldo e Aportado a uma linha de distância')
+  assert.ok(saldo.x > 340 - 70, 'rótulos diretos fora da área dos pontos')
+  // The entry of a holding: a triangle on the axis, in the legend, the readout and the table.
+  assert.equal([...svg.matchAll(/class="balance-chart__entry"/g)].length, 1)
+  assert.match(html, /Triângulo no eixo: entrada de investimento na carteira/)
+  assert.match(html, /entrada de investimento na carteira, CHF\s1\.000\.000/)
+  assert.match(html, /<td>entrada na carteira<\/td>/)
+  // Hidden values: no currency in the caption either.
+  assert.doesNotMatch(renderBalanceHistory(rows, { currency: 'CHF', hidden: true }), /CHF/)
+})

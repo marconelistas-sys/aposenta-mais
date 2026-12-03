@@ -16,38 +16,40 @@ import { calculatedReturn, sanitizeBalanceHistory } from './calculated-return.js
 // cálculo de cada investimento (Dietz modificado encadeado) sobre a soma.
 // Ver docs/product/avaliacao-ux-grafico-saldo.md e docs/product/evolucao-carteira.md.
 
-const dayMs = 86400000
+// Period of the "Evolução da carteira" chart, in calendar months counted back
+// from the last date. The slider goes from the shortest period with two dates
+// to the whole history. Owner, 2026-12-03: default 3 months.
+export const defaultPortfolioMonths = 3
 
-// Period of the "Evolução da carteira" chart, counted back from the last date.
-// Two years is the window of the realized return (maximumWindowDays).
-export const portfolioWindows = Object.freeze([
-  { key: '6m', label: '6 meses', days: 183 },
-  { key: '1a', label: '1 ano', days: 365 },
-  { key: '2a', label: '2 anos', days: 730 },
-  { key: 'all', label: 'Tudo', days: null }
-])
-export const defaultPortfolioWindow = '1a'
+function monthsBefore(date, months) {
+  const [year, month, day] = date.split('-').map(Number)
+  const target = new Date(Date.UTC(year, month - 1 - months, 1))
+  const lastDay = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate()
+  target.setUTCDate(Math.min(day, lastDay))
+  return target.toISOString().slice(0, 10)
+}
 
-// Rows of the summed history inside the period. The first row starts the
-// period with no flow, so the amount invested restarts from that balance and
-// the gap between the lines is the gain of the period. Same rows when the
-// period cuts nothing or the key is unknown.
-export function windowBalanceRows(rows = [], key) {
-  const option = portfolioWindows.find(candidate => candidate.key === key)
-  if (!option?.days || !rows.length) return rows
-  const cutoff = new Date(Date.parse(rows.at(-1).date) - option.days * dayMs).toISOString().slice(0, 10)
+// Rows of the summed history in the last `months` months. The first row starts
+// the period with no flow, so the amount invested restarts from that balance
+// and the gap between the lines is the gain of the period. Same rows when the
+// period cuts nothing or months is not a positive number.
+export function windowBalanceRows(rows = [], months) {
+  if (!rows.length || !Number.isInteger(months) || months < 1) return rows
+  const cutoff = monthsBefore(rows.at(-1).date, months)
   const inside = rows.filter(row => row.date >= cutoff)
   if (inside.length === rows.length) return rows
   return inside.map((row, index) => index ? row : { date: row.date, amount: row.amount, flow: 0 })
 }
 
-// Periods worth offering: Tudo, and each one that cuts something and keeps two dates.
-export function availablePortfolioWindows(rows = []) {
-  return portfolioWindows.filter(option => {
-    if (!option.days) return true
-    const inside = windowBalanceRows(rows, option.key)
-    return inside !== rows && inside.length >= 2
-  })
+// Slider bounds: max is the whole history, min the shortest period with two
+// dates. null when there is nothing to choose.
+export function portfolioWindowRange(rows = []) {
+  if (rows.length < 3) return null
+  let max = 1
+  while (windowBalanceRows(rows, max) !== rows) max++
+  let min = 1
+  while (min < max && windowBalanceRows(rows, min).length < 2) min++
+  return min < max ? { min, max } : null
 }
 
 const validDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value))

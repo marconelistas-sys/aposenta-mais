@@ -146,19 +146,37 @@ try {
   assert.doesNotMatch(hidden, /R\$/)
   await page.locator('[data-toggle-values]').first().click()
 
-  // Evolução da carteira: period buttons, 1 ano by default; a click keeps the focus on the pressed button.
+  // Evolução da carteira: period slider, 3 months by default but never below two dates (here 12).
+  // The keyboard and a drag redraw only the chart; the focus stays on the slider.
   const evolution = page.locator('[data-portfolio-evolution]')
-  const pressed = () => evolution.locator('[data-portfolio-window][aria-pressed="true"]').innerText()
-  assert.equal(await pressed(), '1 ano')
-  assert.match(await evolution.locator('[data-balance-history] > summary').innerText(), /2 datas/)
-  await evolution.getByRole('button', { name: 'Tudo' }).click()
-  assert.equal(await pressed(), 'Tudo')
-  assert.equal(await page.evaluate(() => document.activeElement?.dataset?.portfolioWindow), 'all')
-  assert.match(await evolution.locator('[data-balance-history] > summary').innerText(), /4 datas/)
-  await page.keyboard.press('Shift+Tab')
-  await page.keyboard.press('Enter')
-  assert.equal(await pressed(), '2 anos')
-  assert.equal(await page.evaluate(() => document.activeElement?.dataset?.portfolioWindow), '2a')
+  const range = evolution.locator('[data-portfolio-window-range]')
+  const chosen = () => evolution.locator('[data-portfolio-window-value]').innerText()
+  const dates = () => evolution.locator('[data-balance-history] > summary').innerText()
+  assert.equal(await chosen(), 'Últimos 12 meses')
+  assert.match(await dates(), /2 datas/)
+  await range.focus()
+  await page.keyboard.press('End')
+  assert.equal(await chosen(), `Todo o histórico, desde 01/${year - 3}`)
+  assert.equal(await range.getAttribute('aria-valuetext'), `Todo o histórico, desde 01/${year - 3}`)
+  assert.match(await dates(), /4 datas/)
+  await page.keyboard.press('ArrowLeft')
+  assert.equal(await chosen(), 'Últimos 35 meses')
+  assert.match(await dates(), /3 datas/)
+  assert.equal(await page.evaluate(() => document.activeElement?.matches('[data-portfolio-window-range]')), true)
+  await range.scrollIntoViewIfNeeded()
+  const track = await range.boundingBox()
+  await page.mouse.move(track.x + track.width * 0.5, track.y + track.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(track.x + 2, track.y + track.height / 2, { steps: 6 })
+  await page.mouse.up()
+  assert.equal(await chosen(), 'Últimos 12 meses')
+  // A full redraw keeps the chosen period.
+  await go('/')
+  await go('/carteira')
+  assert.equal(await chosen(), 'Últimos 12 meses')
+  // No text of the panel leaves its box.
+  const outside = await evolution.evaluate(node => { const box = node.getBoundingClientRect(); return [...node.querySelectorAll('text, p, span, output, label, strong, summary')].filter(el => !el.closest('.balance-chart__table') && el.getBoundingClientRect().width && (el.getBoundingClientRect().left < box.left - 1 || el.getBoundingClientRect().right > box.right + 1)).map(el => el.textContent.trim()) })
+  assert.deepEqual(outside, [], 'Texto fora do painel Evolução da carteira')
 
   // 320 px: no horizontal scroll in the page, the block or the assumptions form.
   await page.setViewportSize({ width: 320, height: 900 })
@@ -166,7 +184,8 @@ try {
     assert.ok(await page.locator(selector).first().evaluate(node => node.scrollWidth <= node.clientWidth + 1), `Sem rolagem horizontal a 320 px em ${selector}`)
   }
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'Página sem rolagem horizontal a 320 px')
-  for (const box of await evolution.locator('[data-portfolio-window]').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().height))) assert.ok(box >= 44, `Botão de período com ${box} px de altura`)
+  assert.ok((await range.boundingBox()).height >= 44, 'Controle de período com 44 px de altura')
+  assert.deepEqual(await evolution.evaluate(node => { const box = node.getBoundingClientRect(); return [...node.querySelectorAll('text, p, span, output, label, strong, summary')].filter(el => !el.closest('.balance-chart__table') && el.getBoundingClientRect().width && (el.getBoundingClientRect().left < box.left - 1 || el.getBoundingClientRect().right > box.right + 1)).map(el => el.textContent.trim()) }), [], 'Texto fora do painel a 320 px')
   await page.setViewportSize({ width: 1280, height: 1000 })
 
   // Overview: portfolio return with long run, origin and a link to the Carteira.
@@ -191,7 +210,7 @@ try {
 
   assert.deepEqual(external, [], 'Nenhuma requisição para fora do servidor de teste')
   assert.deepEqual(errors, [])
-  console.log('Rendimento da carteira validado: bloco, período da Evolução da carteira pelo mouse e teclado, trajetória, data das premissas, fontes com link seguro, retorno negativo com sinal e cor, modo derivado e manual pelo teclado, erro de fonte no formulário, valores ocultos, 320 px, Visão geral e cenário manual.')
+  console.log('Rendimento da carteira validado: bloco, período da Evolução da carteira por controle deslizante (teclado e arraste) e sem texto fora do painel, trajetória, data das premissas, fontes com link seguro, retorno negativo com sinal e cor, modo derivado e manual pelo teclado, erro de fonte no formulário, valores ocultos, 320 px, Visão geral e cenário manual.')
 } finally {
   await browser?.close()
   if (server.exitCode === null) { server.kill('SIGTERM'); await once(server, 'exit') }
