@@ -23,17 +23,33 @@ function scales(points, height, top, bottom) {
   }
 }
 
-function xLabels(points, x, baseline, limit = 3) {
-  const picks = points.length <= limit ? points : [points[0], points[Math.floor((points.length - 1) / 2)], points.at(-1)]
+// A "MM/AAAA" label is about 46 units wide: the middle one, centred, needs
+// this distance from the first (left aligned) and the last (right aligned).
+const labelGap = 70
+
+// First and last dates, and the date nearest the middle of the time axis when
+// it fits between them. Points crowded at one end never overlap their labels.
+function xLabels(points, x, baseline) {
+  const first = points[0], last = points.at(-1)
+  const middle = (x(first.date) + x(last.date)) / 2
+  const inner = points.slice(1, -1).reduce((best, point) => !best || Math.abs(x(point.date) - middle) < Math.abs(x(best.date) - middle) ? point : best, null)
+  const fits = inner && x(inner.date) - x(first.date) >= labelGap && x(last.date) - x(inner.date) >= labelGap
+  const picks = points.length === 1 ? [first] : fits ? [first, inner, last] : [first, last]
   return picks.map((point, position) => `<text x="${x(point.date).toFixed(1)}" y="${baseline}" text-anchor="${position === 0 ? 'start' : position === picks.length - 1 ? 'end' : 'middle'}" class="balance-chart__tick">${escapeHtml(month(point.date))}</text>`).join('')
 }
 
-function markerLabel(point, currency, hidden) {
-  const flow = point.flow ? `${point.flow > 0 ? 'aplicação' : 'resgate'} de ${formatCurrency(Math.abs(point.flow), false, currency)}${point.estimated ? ' (estimado)' : ''}` : 'sem aplicações ou resgates'
-  return hidden ? `${date(point.date)}` : `${date(point.date)}: saldo ${formatCurrency(point.amount, false, currency)}, aportado ${formatCurrency(point.invested, false, currency)}, ${flow}, rendimento acumulado ${signed(point.gain, value => formatCurrency(value, false, currency))}`
+// Smaller dots when the median gap between dates is smaller than a dot.
+function dotRadius(points, x, normal) {
+  const gaps = points.slice(1).map((point, position) => x(point.date) - x(points[position].date)).sort((a, b) => a - b)
+  return gaps.length && gaps[Math.floor(gaps.length / 2)] < 14 ? 3 : normal
 }
 
-function balanceChart(model, currency) {
+function markerLabel(point, currency, hidden, gainWord = 'rendimento acumulado') {
+  const flow = point.flow ? `${point.flow > 0 ? 'aplicação' : 'resgate'} de ${formatCurrency(Math.abs(point.flow), false, currency)}${point.estimated ? ' (estimado)' : ''}` : 'sem aplicações ou resgates'
+  return hidden ? `${date(point.date)}` : `${date(point.date)}: saldo ${formatCurrency(point.amount, false, currency)}, aportado ${formatCurrency(point.invested, false, currency)}, ${flow}, ${gainWord} ${signed(point.gain, value => formatCurrency(value, false, currency))}`
+}
+
+function balanceChart(model, currency, gainWord) {
   const { points } = model
   const height = 200
   const max = Math.max(...points.flatMap(point => [point.amount, point.invested]), 1)
@@ -49,10 +65,11 @@ function balanceChart(model, currency) {
     return `<path d="M${x(before.date).toFixed(1)} ${yv(before.invested).toFixed(1)} H${x(point.date).toFixed(1)} V${yv(point.invested).toFixed(1)}"${dash} fill="none"/>`
   }).join('')
   const last = points.at(-1)
-  const markers = points.map((point, position) => `<g class="balance-chart__point" data-balance-point="${position}" tabindex="0" role="button" aria-label="${escapeHtml(markerLabel(point, currency, false))}" data-readout="${escapeHtml(markerLabel(point, currency, false))}">
+  const radius = dotRadius(points, x, 4.5)
+  const markers = points.map((point, position) => `<g class="balance-chart__point" data-balance-point="${position}" tabindex="0" role="button" aria-label="${escapeHtml(markerLabel(point, currency, false, gainWord))}" data-readout="${escapeHtml(markerLabel(point, currency, false, gainWord))}">
       <circle cx="${x(point.date).toFixed(1)}" cy="${yv(point.amount).toFixed(1)}" r="22" class="balance-chart__hit"/>
       ${point.estimated ? `<path d="M${x(point.date).toFixed(1)} ${(yv(point.invested) - 5).toFixed(1)} l5 5 l-5 5 l-5 -5 z" class="balance-chart__diamond"/>` : ''}
-      <circle cx="${x(point.date).toFixed(1)}" cy="${yv(point.amount).toFixed(1)}" r="4.5" class="balance-chart__dot"/>
+      <circle cx="${x(point.date).toFixed(1)}" cy="${yv(point.amount).toFixed(1)}" r="${radius}" class="balance-chart__dot"/>
     </g>`).join('')
   const labelX = Math.min(x(last.date) + 4, width - 4)
   return `<svg viewBox="0 0 ${width} ${height}" class="balance-chart__svg" aria-hidden="true" focusable="false">${grid}${segments}<path d="${line}" class="balance-chart__balance" fill="none"/>${markers}
@@ -66,10 +83,11 @@ function drawdownChart(model) {
   const floor = Math.max(5, Math.ceil(Math.abs(model.maxDrawdown?.value ?? 0) * 100 / 5) * 5) / 100
   const { x, y } = scales(points, height, 10, 22)
   const yv = value => y(value, -floor, 0)
+  const radius = dotRadius(points, x, 4)
   const area = `M${x(points[0].date).toFixed(1)} ${yv(0).toFixed(1)} ${points.map(point => `L${x(point.date).toFixed(1)} ${yv(point.drawdown).toFixed(1)}`).join(' ')} L${x(points.at(-1).date).toFixed(1)} ${yv(0).toFixed(1)} Z`
   const line = points.map((point, position) => `${position ? 'L' : 'M'}${x(point.date).toFixed(1)} ${yv(point.drawdown).toFixed(1)}`).join(' ')
   const markers = points.map((point, position) => `<g class="balance-chart__point" data-balance-point="${position}" tabindex="0" role="button" aria-label="${escapeHtml(`${date(point.date)}: queda de ${pct(point.drawdown)} desde o pico`)}" data-readout="${escapeHtml(`${date(point.date)}: retorno acumulado ${pct(point.index - 1)}, pico em ${date(point.peakDate)}, queda ${pct(point.drawdown)}`)}">
-      <circle cx="${x(point.date).toFixed(1)}" cy="${yv(point.drawdown).toFixed(1)}" r="22" class="balance-chart__hit"/><circle cx="${x(point.date).toFixed(1)}" cy="${yv(point.drawdown).toFixed(1)}" r="4" class="balance-chart__dot is-drop"/></g>`).join('')
+      <circle cx="${x(point.date).toFixed(1)}" cy="${yv(point.drawdown).toFixed(1)}" r="22" class="balance-chart__hit"/><circle cx="${x(point.date).toFixed(1)}" cy="${yv(point.drawdown).toFixed(1)}" r="${radius}" class="balance-chart__dot is-drop"/></g>`).join('')
   return `<svg viewBox="0 0 ${width} ${height}" class="balance-chart__svg" aria-hidden="true" focusable="false">
     <line x1="${pad.left}" x2="${width - pad.right}" y1="${yv(0)}" y2="${yv(0)}" class="balance-chart__zero"/><text x="${pad.left - 6}" y="${yv(0) + 4}" text-anchor="end" class="balance-chart__tick">pico</text>
     <text x="${pad.left - 6}" y="${yv(-floor) + 4}" text-anchor="end" class="balance-chart__tick">−${Math.round(floor * 100)}%</text>
@@ -77,41 +95,47 @@ function drawdownChart(model) {
     ${points.map((point, position) => position === 0 || position === points.length - 1 ? `<text x="${x(point.date).toFixed(1)}" y="${height - 4}" text-anchor="${position ? 'end' : 'start'}" class="balance-chart__tick">${escapeHtml(month(point.date))}</text>` : '').join('')}</svg>`
 }
 
-function dataTable(model, currency, hidden) {
+function dataTable(model, currency, hidden, gainWord) {
   return `<details class="disclosure"><summary>Ver dados</summary><div class="balance-chart__table" role="region" tabindex="0" aria-label="Dados do histórico do saldo"><table><caption class="sr-only">Saldos informados, fluxo e queda desde o pico</caption>
-    <thead><tr><th scope="col">Data</th>${hidden ? '' : '<th scope="col">Saldo</th><th scope="col">Fluxo</th><th scope="col">Origem do fluxo</th><th scope="col">Aportado</th><th scope="col">Rendimento acumulado</th>'}<th scope="col">Queda desde o pico</th></tr></thead>
+    <thead><tr><th scope="col">Data</th>${hidden ? '' : `<th scope="col">Saldo</th><th scope="col">Fluxo</th><th scope="col">Origem do fluxo</th><th scope="col">Aportado</th><th scope="col">${gainWord.charAt(0).toUpperCase()}${gainWord.slice(1)}</th>`}<th scope="col">Queda desde o pico</th></tr></thead>
     <tbody>${model.points.map(point => `<tr><th scope="row">${escapeHtml(date(point.date))}</th>${hidden ? '' : `<td class="money-value">${escapeHtml(formatCurrency(point.amount, false, currency))}</td><td class="money-value">${point.flow ? escapeHtml(formatCurrency(point.flow, false, currency)) : '—'}</td><td>${point.flow ? (point.estimated ? 'estimado' : 'informado') : 'sem fluxo'}</td><td class="money-value">${escapeHtml(formatCurrency(point.invested, false, currency))}</td><td class="money-value">${escapeHtml(signed(point.gain, value => formatCurrency(value, false, currency)))}</td>`}<td>${model.hasDrawdown ? escapeHtml(pct(point.drawdown)) : '—'}</td></tr>`).join('')}</tbody></table></div></details>`
 }
 
-// label and open let the whole portfolio reuse the chart with its own title, expanded.
-export function renderBalanceHistory(history, { currency = 'BRL', hidden = false, label = 'Histórico do saldo', open = false } = {}) {
-  const model = balanceChartModel(history)
+// label and open let the whole portfolio reuse the chart with its own title,
+// expanded. The portfolio also passes limit (every date), unit ("datas": a
+// date sums many balances), toolbar (the period control, shown right under
+// the title) and period: the first date when the rows start a period, which
+// restarts the amount invested and turns the gain into the gain of the period.
+export function renderBalanceHistory(history, { currency = 'BRL', hidden = false, label = 'Histórico do saldo', open = false, limit, unit = 'saldos', toolbar = '', period = null } = {}) {
+  const model = balanceChartModel(history, { limit })
+  const gainWord = period ? 'rendimento no período' : 'rendimento acumulado'
   if (model.count < 2) {
-    return `<details class="disclosure balance-history" data-balance-history${open ? ' open' : ''}><summary>${escapeHtml(label)}</summary><p>Informe mais um saldo, com data, para ver a evolução.${model.count === 1 ? ` Hoje há 1 saldo, de ${escapeHtml(date(model.points[0].date))}.` : ''}</p></details>`
+    return `<details class="disclosure balance-history" data-balance-history${open ? ' open' : ''}><summary>${escapeHtml(label)}</summary>${toolbar}<p>Informe mais um saldo, com data, para ver a evolução.${model.count === 1 ? ` Hoje há 1 saldo, de ${escapeHtml(date(model.points[0].date))}.` : ''}</p></details>`
   }
   const last = model.points.at(-1)
-  const summary = `Em ${month(last.date)}: saldo ${formatCurrency(last.amount, false, currency)}, aportado ${formatCurrency(last.invested, false, currency)}, rendimento acumulado ${signed(last.gain, value => formatCurrency(value, false, currency))}${last.gainShare === null ? '' : ` (${signed(last.gainShare, pct)})`}.`
-  const status = calculatedReturn(history).status
+  const summary = `Em ${month(last.date)}: saldo ${formatCurrency(last.amount, false, currency)}, aportado ${formatCurrency(last.invested, false, currency)}, ${gainWord} ${signed(last.gain, value => formatCurrency(value, false, currency))}${last.gainShare === null ? '' : ` (${signed(last.gainShare, pct)})`}.`
+  const status = calculatedReturn(history, { limit }).status
   const dropText = !model.hasDrawdown ? 'A queda desde o pico precisa de 3 saldos.'
     : status === 'implausible' ? 'Variação fora do esperado; provável aporte não registrado.'
-    : model.maxDrawdown ? `Maior queda: ${signed(model.maxDrawdown.value, pct).replace('▼ −', '−')} entre ${date(model.maxDrawdown.from)} e ${date(model.maxDrawdown.to)}. Hoje: ${pct(model.currentDrawdown)} do pico.`
+    : model.maxDrawdown ? `Maior queda${period ? ' no período' : ''}: ${signed(model.maxDrawdown.value, pct).replace('▼ −', '−')} entre ${date(model.maxDrawdown.from)} e ${date(model.maxDrawdown.to)}. Hoje: ${pct(model.currentDrawdown)} do pico.`
     : 'Sem queda entre os saldos informados.'
   const first = model.points[0].date
   const estimatedNote = model.allEstimated ? '<p class="balance-chart__note">Aportes estimados pelo valor mensal declarado; informe aplicações e resgates para confirmar.</p>' : ''
   const drawdown = model.hasDrawdown && status !== 'implausible'
-  return `<details class="disclosure balance-history" data-balance-history${open ? ' open' : ''}><summary>${escapeHtml(label)} · ${model.count} saldos, de ${escapeHtml(month(first))} a ${escapeHtml(month(last.date))}</summary>
+  const periodNote = period ? `<p class="balance-chart__note">No período, o aportado parte do saldo de ${escapeHtml(date(period))} e soma as aplicações e os resgates seguintes.</p>` : ''
+  return `<details class="disclosure balance-history" data-balance-history${open ? ' open' : ''}><summary>${escapeHtml(label)} · ${model.count} ${escapeHtml(unit)}, de ${escapeHtml(month(first))} a ${escapeHtml(month(last.date))}</summary>${toolbar}
     <figure class="balance-chart" data-balance-chart>
       <figcaption><strong>Saldo e valor aportado</strong>${hidden ? '' : `<span>${escapeHtml(summary)}</span>`}</figcaption>
-      ${hidden ? '<p>Valores ocultos. Gráfico oculto.</p>' : `<div role="img" aria-label="${escapeHtml(summary)}">${balanceChart(model, currency)}</div>
+      ${hidden ? '<p>Valores ocultos. Gráfico oculto.</p>' : `<div role="img" aria-label="${escapeHtml(summary)}">${balanceChart(model, currency, gainWord)}</div>
       <p class="balance-chart__legend"><span class="is-balance">Saldo informado</span> <span class="is-invested">Aportado (aplicações e resgates)</span> <span class="is-estimated">Tracejado e losango: fluxo estimado, não confirmado</span></p>
-      <p class="balance-chart__readout" data-balance-readout aria-live="polite"></p>${estimatedNote}`}
+      <p class="balance-chart__readout" data-balance-readout aria-live="polite"></p>${periodNote}${estimatedNote}`}
     </figure>
     <figure class="balance-chart" data-balance-chart>
       <figcaption><strong>Queda desde o pico (retorno acumulado)</strong><span>${escapeHtml(dropText)}</span></figcaption>
       ${drawdown ? `<div role="img" aria-label="${escapeHtml(dropText)}">${drawdownChart(model)}</div><p class="balance-chart__readout" data-balance-readout aria-live="polite"></p>` : ''}
       <p class="balance-chart__note">Calculada só entre saldos informados; quedas dentro de um período não aparecem.</p>
     </figure>
-    ${dataTable(model, currency, hidden)}</details>`
+    ${dataTable(model, currency, hidden, gainWord)}</details>`
 }
 
 // One delegated listener set: hover and focus show the same text, arrows move

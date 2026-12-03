@@ -16,6 +16,40 @@ import { calculatedReturn, sanitizeBalanceHistory } from './calculated-return.js
 // cálculo de cada investimento (Dietz modificado encadeado) sobre a soma.
 // Ver docs/product/avaliacao-ux-grafico-saldo.md e docs/product/evolucao-carteira.md.
 
+const dayMs = 86400000
+
+// Period of the "Evolução da carteira" chart, counted back from the last date.
+// Two years is the window of the realized return (maximumWindowDays).
+export const portfolioWindows = Object.freeze([
+  { key: '6m', label: '6 meses', days: 183 },
+  { key: '1a', label: '1 ano', days: 365 },
+  { key: '2a', label: '2 anos', days: 730 },
+  { key: 'all', label: 'Tudo', days: null }
+])
+export const defaultPortfolioWindow = '1a'
+
+// Rows of the summed history inside the period. The first row starts the
+// period with no flow, so the amount invested restarts from that balance and
+// the gap between the lines is the gain of the period. Same rows when the
+// period cuts nothing or the key is unknown.
+export function windowBalanceRows(rows = [], key) {
+  const option = portfolioWindows.find(candidate => candidate.key === key)
+  if (!option?.days || !rows.length) return rows
+  const cutoff = new Date(Date.parse(rows.at(-1).date) - option.days * dayMs).toISOString().slice(0, 10)
+  const inside = rows.filter(row => row.date >= cutoff)
+  if (inside.length === rows.length) return rows
+  return inside.map((row, index) => index ? row : { date: row.date, amount: row.amount, flow: 0 })
+}
+
+// Periods worth offering: Tudo, and each one that cuts something and keeps two dates.
+export function availablePortfolioWindows(rows = []) {
+  return portfolioWindows.filter(option => {
+    if (!option.days) return true
+    const inside = windowBalanceRows(rows, option.key)
+    return inside !== rows && inside.length >= 2
+  })
+}
+
 const validDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value))
 
 function trackOf(investment, currency) {
@@ -76,6 +110,7 @@ export function portfolioBalanceHistory(investments = [], { currency, exchangeRa
     foreign: [...new Set(dated.map(track => track.currency).filter(code => code !== currency))],
     estimated: series.some(point => point.estimated),
     unmeasured: dated.some(track => track.unmeasured),
-    realized: calculatedReturn(rows.map((row, index) => index ? row : { date: row.date, amount: row.amount, flow: 0 }))
+    // Every date counts: the sum of many holdings easily passes the 36 points of one investment.
+    realized: calculatedReturn(rows.map((row, index) => index ? row : { date: row.date, amount: row.amount, flow: 0 }), { limit: Infinity })
   }
 }

@@ -4437,6 +4437,14 @@ details:where(:not(.disclosure, .navigation-menu))[open] > summary::before { tra
 
 /* Histórico do saldo do investimento. Ver docs/product/avaliacao-ux-grafico-saldo.md */
 .balance-history { margin-top: var(--space-3, 12px); }
+/* Period of the "Evolução da carteira" chart. Own class, not .segmented-control,
+   which drops to 9 px under 390 px (responsive.css). Wraps instead of scrolling. */
+.chart-window { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 12px 0 0; }
+.chart-window__label { margin-right: 6px; color: var(--color-ink-muted); font-size: var(--text-sm); font-weight: 650; }
+.chart-window__option { min-height: 44px; padding: 0 12px; border: 1px solid var(--color-border); border-radius: 8px; color: var(--color-ink-muted); background: #f8fafc; cursor: pointer; font-size: var(--text-sm); font-weight: 650; }
+.chart-window__option[aria-pressed="true"] { border-color: var(--color-brand); color: var(--color-brand); background: white; box-shadow: 0 1px 3px rgb(40 85 199 / 12%); }
+.chart-window__option:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+@media (max-width: 389px) { .chart-window__label { flex-basis: 100%; } }
 .balance-chart { margin: 12px 0 0; }
 .balance-chart figcaption { display: grid; gap: 2px; font-size: var(--text-sm); }
 .balance-chart figcaption span { color: var(--color-text-muted, #52607a); }

@@ -8,8 +8,9 @@ import { maximumWindowDays, sanitizeBalanceHistory } from './calculated-return.j
 const dayMs = 86400000
 const days = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / dayMs)
 
-export function balanceChartModel(history) {
-  const rows = sanitizeBalanceHistory(history)
+// limit: see sanitizeBalanceHistory. The summed portfolio keeps every date.
+export function balanceChartModel(history, { limit } = {}) {
+  const rows = sanitizeBalanceHistory(history, limit)
   if (!rows.length) return { points: [], count: 0, hasDrawdown: false, maxDrawdown: null, currentDrawdown: null, allEstimated: false }
   let invested = rows[0].amount
   let index = 1, peak = 1, peakDate = rows[0].date
@@ -20,7 +21,8 @@ export function balanceChartModel(history) {
       const start = rows[position - 1]
       invested += row.flow
       const span = days(start.date, row.date)
-      const base = start.amount + row.flow / 2
+      // A holding joining the summed portfolio arrives at the end of the period, as in calculatedReturn.
+      const base = start.amount + (row.flow - (row.entry || 0)) / 2
       if (span > maximumWindowDays || start.amount <= 0 || base <= 0) {
         restart = true
         index = 1; peak = 1; peakDate = row.date

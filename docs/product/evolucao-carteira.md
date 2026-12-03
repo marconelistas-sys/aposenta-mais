@@ -21,6 +21,18 @@ Regras:
 
 O gráfico e a tabela "Ver dados" são os mesmos do cartão de cada investimento (`renderBalanceHistory`), abertos por padrão. O Panorama, capítulo da carteira, usa o mesmo histórico agregado.
 
+### Período do gráfico (2026-12-03)
+
+O dono achou o gráfico deformado: uma previdência com saldos mensais de até três anos e as contas com saldos só do fim de 2026 deixavam a linha baixa por anos e os pontos recentes amontoados à direita. Análise do agente de UI, implementada assim:
+
+- **Período:** botões "6 meses", "1 ano", "2 anos" e "Tudo" (183, 365 e 730 dias antes da última data), logo abaixo do título "Gráfico e dados da carteira". Padrão: 1 ano. Só aparecem os períodos que cortam algo e mantêm duas datas; sem nenhum, não há controle. A escolha fica na memória da tela (`portfolioEvolutionView`), não no plano salvo, e volta a 1 ano ao recarregar. Só no painel da carteira, não nos cartões de investimento.
+- **Aportado no período:** o primeiro saldo do período vira o ponto de partida, sem fluxo. A distância entre as linhas passa a ser o rendimento no período, e o texto diz "rendimento no período" e "No período, o aportado parte do saldo de DD/MM/AAAA…". Em "Tudo", continua "rendimento acumulado".
+- **Queda desde o pico e "Ver dados"** seguem o período. **O rendimento realizado não muda:** mantém a própria janela de 90 a 730 dias, porque alimenta o rendimento esperado e o Panorama.
+- **Correções no mesmo pacote:** o agregado não corta mais em 36 datas, nem no gráfico nem no realizado; a queda desde o pico desconta a entrada de investimentos, como o realizado; o rótulo do meio do eixo X é a data mais perto do meio do tempo e some se encostar nos outros; os pontos ficam menores quando as datas se amontoam; o resumo diz "N datas".
+- **Continua:** a subida no dia em que um investimento entra na carteira. Se o gráfico ainda parecer deformado, o próximo passo é marcar essas entradas no eixo X e no leitor de pontos.
+- **[validar]** Em 2026-11-12 o dono decidiu deixar de fora a queda desde o pico da carteira inteira (`avaliacao-ux-grafico-saldo.md`), mas o painel a mostra, por usar o componente dos cartões. Confirmar se fica.
+- **Fora daqui:** o gráfico do capítulo da carteira no Panorama usa a série completa e tem a mesma compressão.
+
 ## Panorama, capítulo 6 (Sua carteira de verdade)
 
 O capítulo usa o mesmo histórico:
