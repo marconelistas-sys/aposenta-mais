@@ -47,7 +47,7 @@ try {
     Object.assign(state, createExportableState({ isDemo: false, currency: 'BRL', plan: { currentAge: 45, retirementAge: 65, targetAge: 90, horizonReferenceMonth: `${year}-01`, retirementMonth: `${year + 20}-01`, annualRealReturn: 0.05, annualInflation: 0.045, investments: [
       { id: 'cdb', name: 'CDB', assetClass: 'fixed-income', amount: 100000, monthlyContribution: 500, currency: 'BRL', liquidity: 'available', returnType: 'cdi', returnValue: 0.765, indexAnnualRate: 0.12, balanceAsOf: `${year}-01-10` },
       { id: 'conta', name: 'Conta remunerada', assetClass: 'cash', amount: 20000, monthlyContribution: 0, currency: 'BRL', liquidity: 'available', returnType: 'real', returnValue: -0.005, balanceAsOf: `${year}-01-10` },
-      { id: 'prev', name: 'Previdência', assetClass: 'pension', amount: 150000, monthlyContribution: 0, currency: 'BRL', liquidity: 'restricted', returnType: 'ipca', returnValue: 0.04, balanceAsOf: `${year}-01-10` }
+      { id: 'prev', name: 'Previdência', assetClass: 'pension', amount: 150000, monthlyContribution: 0, currency: 'BRL', liquidity: 'restricted', returnType: 'ipca', returnValue: 0.04, balanceAsOf: `${year}-01-10`, balanceHistory: [{ date: `${year - 3}-01-10`, amount: 110000, flow: 0 }, { date: `${year - 2}-01-10`, amount: 120000, flow: 0 }, { date: `${year - 1}-01-10`, amount: 135000, flow: 0 }, { date: `${year}-01-10`, amount: 150000, flow: 0 }] }
     ], finappMethod: { openingConfirmed: true, pensionConfirmed: true } }, cashFlow: { referenceMonth: `${year}-01`, retirementMonth: `${year + 20}-01`, items: [] } }))
     state.valuesHidden = false
     saveState()
@@ -146,12 +146,27 @@ try {
   assert.doesNotMatch(hidden, /R\$/)
   await page.locator('[data-toggle-values]').first().click()
 
+  // Evolução da carteira: period buttons, 1 ano by default; a click keeps the focus on the pressed button.
+  const evolution = page.locator('[data-portfolio-evolution]')
+  const pressed = () => evolution.locator('[data-portfolio-window][aria-pressed="true"]').innerText()
+  assert.equal(await pressed(), '1 ano')
+  assert.match(await evolution.locator('[data-balance-history] > summary').innerText(), /2 datas/)
+  await evolution.getByRole('button', { name: 'Tudo' }).click()
+  assert.equal(await pressed(), 'Tudo')
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset?.portfolioWindow), 'all')
+  assert.match(await evolution.locator('[data-balance-history] > summary').innerText(), /4 datas/)
+  await page.keyboard.press('Shift+Tab')
+  await page.keyboard.press('Enter')
+  assert.equal(await pressed(), '2 anos')
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset?.portfolioWindow), '2a')
+
   // 320 px: no horizontal scroll in the page, the block or the assumptions form.
   await page.setViewportSize({ width: 320, height: 900 })
-  for (const selector of ['[data-portfolio-return]', '[data-investment-assumptions-form]', '.investment-card']) {
+  for (const selector of ['[data-portfolio-return]', '[data-portfolio-evolution]', '[data-investment-assumptions-form]', '.investment-card']) {
     assert.ok(await page.locator(selector).first().evaluate(node => node.scrollWidth <= node.clientWidth + 1), `Sem rolagem horizontal a 320 px em ${selector}`)
   }
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'Página sem rolagem horizontal a 320 px')
+  for (const box of await evolution.locator('[data-portfolio-window]').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().height))) assert.ok(box >= 44, `Botão de período com ${box} px de altura`)
   await page.setViewportSize({ width: 1280, height: 1000 })
 
   // Overview: portfolio return with long run, origin and a link to the Carteira.
@@ -176,7 +191,7 @@ try {
 
   assert.deepEqual(external, [], 'Nenhuma requisição para fora do servidor de teste')
   assert.deepEqual(errors, [])
-  console.log('Rendimento da carteira validado: bloco, trajetória, data das premissas, fontes com link seguro, retorno negativo com sinal e cor, modo derivado e manual pelo teclado, erro de fonte no formulário, valores ocultos, 320 px, Visão geral e cenário manual.')
+  console.log('Rendimento da carteira validado: bloco, período da Evolução da carteira pelo mouse e teclado, trajetória, data das premissas, fontes com link seguro, retorno negativo com sinal e cor, modo derivado e manual pelo teclado, erro de fonte no formulário, valores ocultos, 320 px, Visão geral e cenário manual.')
 } finally {
   await browser?.close()
   if (server.exitCode === null) { server.kill('SIGTERM'); await once(server, 'exit') }

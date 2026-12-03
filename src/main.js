@@ -143,7 +143,7 @@ import {
   renderRegister
 } from './features/auth/auth.js'
 import { renderPremium } from './features/premium/premium.js'
-import { allocationView, renderInvestments } from './features/investments/investments.js'
+import { allocationView, portfolioEvolutionView, renderInvestments } from './features/investments/investments.js'
 import { trackProductEvent } from './app/product-events.js'
 import { categoryById } from './data/cash-flow-categories.js'
 import { loadExchangeRates } from './app/exchange-rate-state.js'
@@ -1651,6 +1651,14 @@ document.addEventListener('click', async (event) => {
       render()
       showToast(migrationToggle.dataset.resolveMigration ? 'Pendência marcada como resolvida. O alerta sai da avaliação.' : 'Pendência reaberta.')
     } catch (error) { showToast(error.message) }
+    return
+  }
+
+  const portfolioWindow = event.target.closest('[data-portfolio-window]')
+  if (portfolioWindow) {
+    portfolioEvolutionView.window = portfolioWindow.dataset.portfolioWindow
+    render()
+    app.querySelector('[data-portfolio-window][aria-pressed="true"]')?.focus({ preventScroll: true })
     return
   }
 

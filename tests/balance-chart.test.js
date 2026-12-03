@@ -68,3 +68,46 @@ test('every marker is focusable, charts have a text summary and the table a capt
   assert.match(html, /<caption class="sr-only">/)
   assert.match(html, /scope="col"/)
 })
+
+const daily = (count, start = '2026-01-01') => Array.from({ length: count }, (_, index) => ({ date: new Date(Date.parse(start) + index * 86400000 * 7).toISOString().slice(0, 10), amount: 1000 + index, flow: 0 }))
+
+test('the summed portfolio keeps every date; one investment keeps 36', () => {
+  assert.equal(balanceChartModel(daily(45)).count, 36)
+  assert.equal(balanceChartModel(daily(45), { limit: Infinity }).count, 45)
+  const html = renderBalanceHistory(daily(45), { limit: Infinity, unit: 'datas', currency: 'CHF' })
+  assert.match(html, /· 45 datas, de 01\/2026 a 11\/2026<\/summary>/)
+})
+
+test('a holding joining the portfolio is not a gain in the drop chart, as in calculatedReturn', () => {
+  const rows = [{ date: '2025-01-01', amount: 1000, flow: 0 }, { date: '2025-07-01', amount: 2100, flow: 1000, entry: 1000 }, { date: '2026-01-01', amount: 2000, flow: 0 }]
+  const model = balanceChartModel(rows)
+  assert.ok(Math.abs(model.points[1].index - 1.1) < 1e-12)
+  const result = calculatedReturn(rows)
+  assert.ok(Math.abs(Math.pow(model.points.at(-1).index, 365 / result.days) - 1 - result.nominal) < 1e-9)
+})
+
+test('crowded dates: smaller dots and x labels that never overlap', () => {
+  const rows = [{ date: '2023-12-01', amount: 1000, flow: 0 }, ...daily(10, '2026-09-01').map(row => ({ ...row, date: row.date }))]
+  const svg = renderBalanceHistory(rows, { currency: 'CHF' }).match(/<svg[\s\S]*?<\/svg>/)[0]
+  assert.match(svg, /r="3" class="balance-chart__dot"/)
+  assert.doesNotMatch(svg, /r="4\.5" class="balance-chart__dot"/)
+  const ticks = [...svg.matchAll(/<text x="([\d.]+)" y="192" text-anchor="(\w+)" class="balance-chart__tick">(\d{2}\/\d{4})<\/text>/g)]
+  assert.deepEqual(ticks.map(tick => tick[3]), ['12/2023', '11/2026'])
+  // Evenly spread dates keep the middle label, picked by time.
+  const even = renderBalanceHistory(daily(9, '2025-01-01').map((row, index) => ({ ...row, date: `${2025 + Math.floor(index / 4)}-${String(index % 4 * 3 + 1).padStart(2, '0')}-01` })), { currency: 'CHF' })
+  assert.equal([...even.matchAll(/y="192" text-anchor="middle"/g)].length, 1)
+})
+
+test('a period restarts the amount invested and names the gain of the period', () => {
+  const rows = [{ date: '2025-07-01', amount: 1100, flow: 0 }, { date: '2025-10-01', amount: 1045, flow: 0 }, { date: '2026-01-01', amount: 1300, flow: 150 }]
+  const html = renderBalanceHistory(rows, { currency: 'CHF', period: '2025-07-01', toolbar: '<div data-toolbar></div>' })
+  assert.match(html, /<\/summary><div data-toolbar><\/div>/)
+  assert.match(html, /rendimento no período ▲/)
+  assert.match(html, /No período, o aportado parte do saldo de 01\/07\/2025 e soma as aplicações e os resgates seguintes\./)
+  assert.match(html, /<th scope="col">Rendimento no período<\/th>/)
+  assert.match(html, /Maior queda no período:/)
+  assert.doesNotMatch(html, /rendimento acumulado/i)
+  const whole = renderBalanceHistory(rows, { currency: 'CHF' })
+  assert.match(whole, /rendimento acumulado/)
+  assert.doesNotMatch(whole, /no período/)
+})

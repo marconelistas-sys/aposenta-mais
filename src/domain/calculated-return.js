@@ -29,7 +29,8 @@ export function sanitizeReturnMode(value) {
   return returnModes.includes(value) ? value : undefined
 }
 
-export function sanitizeBalanceHistory(rows) {
+// limit: points kept, the most recent. The summed portfolio passes Infinity.
+export function sanitizeBalanceHistory(rows, limit = historyLimit) {
   if (!Array.isArray(rows)) return []
   const byDate = new Map()
   for (const row of rows) {
@@ -42,7 +43,7 @@ export function sanitizeBalanceHistory(rows) {
     if (!row || !validDate(row.date) || !Number.isFinite(amount) || amount < 0 || amount > 1e9 || !Number.isFinite(flow) || Math.abs(flow) > 1e9 || !Number.isFinite(entry) || Math.abs(entry) > 1e9) continue
     byDate.set(row.date, { date: row.date, amount: round2(amount), flow: round2(flow), ...(entry ? { entry: round2(entry) } : {}), ...(row.estimated === true ? { estimated: true } : {}) })
   }
-  return [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date)).slice(-historyLimit)
+  return [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date)).slice(-limit)
 }
 
 // Net flow into the investment, in its balance currency, between two dates
@@ -103,8 +104,8 @@ export function withCurrentBalancePoint(investment, options = {}) {
 // (start + flow / 2), flows assumed in the middle of the period. Periods chain
 // into one growth factor, annualized over the covered days. Returns the
 // nominal annual rate in the balance currency, net of the product cost.
-export function calculatedReturn(history) {
-  const rows = sanitizeBalanceHistory(history)
+export function calculatedReturn(history, { limit } = {}) {
+  const rows = sanitizeBalanceHistory(history, limit)
   if (rows.length < 2) return { status: 'none' }
   const last = rows.at(-1)
   const cutoff = new Date(Date.parse(last.date) - maximumWindowDays * dayMs).toISOString().slice(0, 10)

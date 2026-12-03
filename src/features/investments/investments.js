@@ -3,7 +3,7 @@ import { renderPensionImport } from './pension-import.js'
 import { renderLiquidity, liquidityLabels } from './liquidity.js'
 import { retirementContributionSchedules } from '../../domain/cash-flow.js'
 import { renderBalanceHistory } from '../../shared/balance-history-chart.js'
-import { portfolioBalanceHistory } from '../../domain/portfolio-balance-history.js'
+import { availablePortfolioWindows, defaultPortfolioWindow, portfolioBalanceHistory, windowBalanceRows } from '../../domain/portfolio-balance-history.js'
 import { activeCalculatedReturn, investmentCalculatedReturn, minimumWindowDays, returnModeOf } from '../../domain/calculated-return.js'
 import { nominalToRealReturn, balanceCurrencyInflation, resolveInvestmentRealReturn, resolveGrossInvestmentRealReturn, investmentAccumulationFactors, investmentAnnualFee, investmentExposureShare } from '../../domain/investment-returns.js'
 import { diagnosePortfolio } from '../../domain/portfolio-diagnostics.js'
@@ -346,12 +346,23 @@ function realizedReturnText(realized) {
   return 'Ainda sem saldos suficientes para medir.'
 }
 
+// Period of the "Evolução da carteira" chart. A screen preference, kept in
+// memory only: it never enters the saved plan.
+export const portfolioEvolutionView = { window: defaultPortfolioWindow }
+
+// One button per period that changes the chart. A chosen period that no longer
+// cuts anything shows as Tudo.
+function portfolioWindowControl(options, active) {
+  if (options.length < 2) return ''
+  return `<div class="chart-window" role="group" aria-labelledby="portfolio-window-label"><span id="portfolio-window-label" class="chart-window__label">Período</span>${options.map(option => `<button type="button" class="chart-window__option" data-portfolio-window="${option.key}" aria-pressed="${option.key === active}">${escapeHtml(option.label)}</button>`).join('')}</div>`
+}
+
 // Panel "Evolução da carteira": every investment and account summed in the plan
 // currency, balance and amount invested, and the realized return.
 // docs/product/evolucao-carteira.md.
 function portfolioEvolutionPanel() {
   const view = portfolioBalanceHistory(state.plan.investments || [], { currency: state.currency, exchangeRates: state.exchangeRates })
-  const header = `<div class="panel__header"><div><p class="eyebrow">EVOLUÇÃO</p><h2 id="portfolio-evolution-title">Evolução da carteira</h2><p class="portfolio-return__summary">Saldo de todos os investimentos e contas, na moeda do plano, e o valor aportado. A distância entre as linhas é o rendimento acumulado.</p></div>${icon('trendUp', 21, 'panel__header-icon')}</div>`
+  const header = `<div class="panel__header"><div><p class="eyebrow">EVOLUÇÃO</p><h2 id="portfolio-evolution-title">Evolução da carteira</h2><p class="portfolio-return__summary">Saldo de todos os investimentos e contas, na moeda do plano, e o valor aportado. A distância entre as linhas é o rendimento do período mostrado.</p></div>${icon('trendUp', 21, 'panel__header-icon')}</div>`
   if (!view.available) return `<section class="panel portfolio-evolution" aria-labelledby="portfolio-evolution-title" data-portfolio-evolution>${header}<p class="portfolio-return__empty">A evolução aparece quando houver saldos em duas datas. Informe ou importe saldos com data: extratos, previdência ou edição de cada investimento.</p></section>`
   const notes = [
     view.foreign.length ? `Valores em ${view.foreign.join(', ')} convertidos pelo câmbio de hoje em todas as datas. A variação cambial fica fora do rendimento.` : '',
@@ -362,7 +373,12 @@ function portfolioEvolutionPanel() {
   return `<section class="panel portfolio-evolution" aria-labelledby="portfolio-evolution-title" data-portfolio-evolution>
     ${header}
     <p class="portfolio-return__path" data-portfolio-realized><span class="portfolio-return__label">Rendimento realizado da carteira:</span> ${realizedReturnText(view.realized)}</p>
-    ${renderBalanceHistory(view.rows, { currency: state.currency, hidden: state.valuesHidden, label: 'Gráfico e dados da carteira', open: true })}
+    ${(() => {
+      const options = availablePortfolioWindows(view.rows)
+      const active = options.some(option => option.key === portfolioEvolutionView.window) ? portfolioEvolutionView.window : 'all'
+      const rows = windowBalanceRows(view.rows, active)
+      return renderBalanceHistory(rows, { currency: state.currency, hidden: state.valuesHidden, label: 'Gráfico e dados da carteira', open: true, limit: Infinity, unit: 'datas', toolbar: portfolioWindowControl(options, active), period: rows === view.rows ? null : rows[0].date })
+    })()}
     <ul class="portfolio-evolution__notes">${notes.map(note => `<li>${escapeHtml(note)}</li>`).join('')}</ul>
   </section>`
 }
