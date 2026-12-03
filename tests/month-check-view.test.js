@@ -10,7 +10,8 @@ const row = (html, key) => text(html.match(new RegExp(`data-month-check-row="${k
 test('resposta do mês e quadro: uma frase, 3 linhas por 3 colunas, centavos e a diferença com palavra', () => {
   const html = view()
   const plain = text(html)
-  assert.match(plain, /^Outubro de 2026 · mês encerrado Você gastou CHF 400,00 a mais que o planejado\. Sobraram CHF 4\.550,00 dos CHF 5\.750,00 planejados\./)
+  assert.match(plain, /^Outubro de 2026 · mês encerrado Sobraram CHF 4\.550,00\. As despesas passaram CHF 400,00 do planejado\./)
+  assert.match(html, /<p class="month-check__detail">As despesas passaram <span class="month-check-amount" data-tone="unfavorable">CHF\s400,00<\/span>/)
   assert.equal(row(html, 'income'), 'Receitas CHF 10.600,00 CHF 9.800,00 −CHF 800,00 abaixo')
   assert.equal(row(html, 'expenses'), 'Despesas CHF 4.850,00 CHF 5.250,00 +CHF 400,00 acima')
   assert.equal(row(html, 'balance'), 'Sobra CHF 5.750,00 CHF 4.550,00 −CHF 1.200,00 a menos')
@@ -83,6 +84,9 @@ test('déficit, receita não lançada, abaixo do planejado e totais iguais', () 
   const plannedDeficit = view({ items: deficit })
   assert.match(text(plannedDeficit), /O planejado já gasta CHF 1\.050,00 a mais do que entra\./)
   assert.match(row(plannedDeficit, 'balance'), /^Sobra Falta CHF 1\.050,00 Falta CHF 2\.250,00 −CHF 1\.200,00/)
+  // Without anything left, the overspend stays the answer.
+  assert.match(text(plannedDeficit), /Você gastou CHF 400,00 a mais que o planejado\./)
+  assert.doesNotMatch(text(plannedDeficit), /Sobraram/)
 
   const noIncome = view({ items: monthCheckItems().filter(item => item.id !== 'a-salario') })
   assert.match(text(noIncome), /Nenhuma receita lançada ainda \(planejado: CHF 10\.600,00\)\./)
