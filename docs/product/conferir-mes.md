@@ -117,7 +117,7 @@ Persona única: o dono do plano, que fecha o mês depois de importar extratos. F
 
 Como dono do plano, quero ver numa frase e numa tabela se o mês ficou dentro do planejado, para responder sem fazer contas.
 
-- Dado o mês encerrado da fixture, quando abro `/orcamento?aba=resumo`, então o primeiro texto do painel é "Outubro de 2026 · mês encerrado", seguido de "Você gastou CHF 400,00 a mais que o planejado." e "Sobraram CHF 2.082,90 dos CHF 2.482,90 planejados."
+- Dado o mês encerrado da fixture, quando abro `/orcamento?aba=resumo`, então o primeiro texto do painel é "Outubro de 2026 · mês encerrado", seguido de "Sobraram CHF X." e "As despesas passaram CHF 400,00 do planejado." (desde 2026-12-03; com sobra zero ou negativa, "Você gastou CHF 400,00 a mais que o planejado.")
 - Dado o mesmo mês, quando leio o quadro, então vejo 3 linhas (Receitas, Despesas, Sobra) por 3 colunas (Planejado, Realizado, Diferença), com Despesas `CHF 7.317,10 | CHF 7.717,10 | +CHF 400,00 acima` e Sobra `CHF 2.482,90 | CHF 2.082,90 | −CHF 400,00`. (Os rascunhos da avaliação mostram 2.483,00 e 2.083,10, que não fecham com 9.800,00 − 7.317,10 e 9.800,00 − 7.717,10.)
 - Dado qualquer linha do quadro, quando subtraio Planejado de Realizado, então o resultado é a Diferença exibida, ao centavo.
 - Dado qualquer valor em dinheiro da aba, quando a aba renderiza, então ele tem duas casas decimais.
@@ -207,7 +207,8 @@ Como dono do plano, quero ler a conferência no celular e por teclado, para fech
 | Situação | Texto |
 |---|---|
 | Cabeçalho do painel | "Outubro de 2026 · mês encerrado", "· em andamento", "· ainda não começou" |
-| Acima do planejado | "Você gastou CHF X a mais que o planejado." |
+| Acima do planejado, mês encerrado com sobra | "Sobraram CHF X." / "As despesas passaram CHF Y do planejado." (só Y em vermelho). Decisão do dono em 2026-12-03: o gasto a mais sozinho no título era lido como saldo negativo |
+| Acima do planejado, sem sobra | "Você gastou CHF X a mais que o planejado." |
 | Abaixo, mês encerrado | "Os gastos lançados estão CHF X abaixo do planejado." / "Se faltou lançar algo, confira a lista ‘Ainda sem realizado’." |
 | Igual | "Os gastos lançados batem com o planejado." (com desvios internos: "… no total.") |
 | Sobra | "Sobraram CHF X dos CHF Y planejados." |

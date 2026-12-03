@@ -46,6 +46,9 @@ function answer(check, f) {
     return { title: `Até agora, você lançou ${f.money(expenses.actual)} dos ${f.money(expenses.planned)} planejados em despesas.`, detail: overCount ? `${plural(overCount, 'categoria já passou', 'categorias já passaram')} do planejado.` : lineTwo() }
   }
   if (isZero(expenses.difference)) return { title: `Os gastos lançados batem com o planejado${check.variance.hasInnerDifferences ? ' no total' : ''}.`, detail: lineTwo() }
+  // A month that still left money leads with it: the overspend alone reads as a deficit.
+  const leftOver = income.hasActual && balance.actual > 0 && !isZero(balance.actual)
+  if (expenses.difference > 0 && leftOver) return { title: `Sobraram ${f.money(balance.actual)}.`, detail: `As despesas passaram <span class="month-check-amount" data-tone="unfavorable">${f.money(expenses.difference)}</span> do planejado.` }
   if (expenses.difference > 0) return { title: `Você gastou <span class="month-check-amount" data-tone="unfavorable">${f.money(expenses.difference)}</span> a mais que o planejado.`, detail: lineTwo() }
   return { title: `Os gastos lançados estão ${f.money(expenses.difference)} abaixo do planejado.`, detail: check.missing.length ? 'Se faltou lançar algo, confira a lista ‘Ainda sem realizado’.' : lineTwo() }
 }

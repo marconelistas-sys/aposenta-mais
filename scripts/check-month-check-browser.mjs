@@ -60,7 +60,7 @@ try {
   const { page, errors } = await open(1440)
   const text = await panelText(page)
   assert.match(text, /OUTUBRO DE 2026 · MÊS ENCERRADO|Outubro de 2026 · mês encerrado/i)
-  assert.match(await page.locator('#month-check-title').innerText(), /^Você gastou CHF\s400,00 a mais que o planejado\.$/)
+  assert.match(await page.locator('#month-check-title').innerText(), /^Sobraram CHF\s4\.550,00\.$/)
   // Each total once; a single rounding (cents).
   for (const amount of ['4.850,00', '5.250,00', '10.600,00', '9.800,00']) assert.equal((text.match(new RegExp(`CHF\\s${amount.replace('.', '\\.')}`, 'g')) || []).length, 1, `CHF ${amount} uma vez`)
   assert.doesNotMatch(text, /CHF\s[\d.]+(?![\d.]|,\d{2})/, 'todo valor com centavos')
@@ -91,7 +91,8 @@ try {
   await dialog.locator('[type="submit"]').click()
   await page.locator('[data-page-tab="orcamento:resumo"][aria-selected="true"]').waitFor()
   assert.equal(await page.locator('[data-month-check-pending="insurance"]').count(), 0, 'Seguros sai da lista ao lançar')
-  assert.match(await page.locator('#month-check-title').innerText(), /CHF\s520,00 a mais/)
+  assert.match(await page.locator('#month-check-title').innerText(), /^Sobraram CHF\s4\.430,00\.$/)
+  assert.match(await page.locator('.month-check__detail').innerText(), /^As despesas passaram CHF\s520,00 do planejado\.$/)
   assert.match(await page.locator('[data-month-check-footer]').innerText(), /Conta 8 realizados, o último em 28\/10/)
   // Income category: the form opens as income.
   await page.locator('[data-record-budget-category="rent-income"]').click()
@@ -116,7 +117,7 @@ try {
   assert.equal(await page.locator('[data-record-budget-category], [data-plan-budget-category]').locator('visible=true').count(), 0)
   await page.locator('[data-month-check-show-values]').click()
   assert.equal(await page.locator('[data-page-tab="orcamento:resumo"]').getAttribute('aria-selected'), 'true')
-  assert.match(await page.locator('#month-check-title').innerText(), /a mais que o planejado/)
+  assert.match(await page.locator('#month-check-title').innerText(), /^Sobraram /)
   assert.deepEqual(errors, [])
 
   // ── Phone: the answer on the first screen, same order, no overflow ────
