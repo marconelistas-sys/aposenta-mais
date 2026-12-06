@@ -50,12 +50,42 @@
 .month-check-footer__actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .month-check-rules ul { margin: .5rem 0 0; padding-left: 1.2rem; line-height: 1.55; }
 
+/* Sobra do mês: selo (palavra + ícone) e duas barras na mesma escala, Entrou e Saiu.
+   Só a diferença tem cor: verde liso = sobra; vermelho hachurado = falta (mesma hachura do Acumulado).
+   Mês futuro: barras vazadas e selo tracejado ("prevista"). Valores ocultos: o bloco não existe. */
+.month-check-leftover { display: grid; gap: 10px; max-width: 560px; margin: 0; }
+.month-check-leftover__chip { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; justify-self: start; padding: 4px 12px; border: 1px solid transparent; border-radius: 999px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.month-check-leftover:where([data-tone="favorable"]) .month-check-leftover__chip { color: var(--color-green); background: var(--color-green-soft); }
+.month-check-leftover:where([data-tone="unfavorable"]) .month-check-leftover__chip { color: var(--color-danger); background: var(--color-danger-soft); }
+.month-check-leftover:where([data-tone="neutral"]) .month-check-leftover__chip { color: var(--color-ink-soft); background: var(--color-sand-soft); }
+.month-check-leftover:where([data-kind="planned"]) .month-check-leftover__chip { background: var(--color-surface); border-style: dashed; border-color: currentColor; }
+.month-check-leftover__bars { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: 6px 10px; color: var(--color-ink-soft); font-size: .85rem; }
+.month-check-leftover__track { position: relative; display: block; height: 12px; }
+.month-check-leftover__track > i { position: absolute; inset-block: 0; box-sizing: border-box; border-radius: 3px; }
+.month-check-leftover__in, .month-check-leftover__out { left: 0; background: var(--color-ink-muted); }
+.month-check-leftover__in { width: var(--in); }
+.month-check-leftover__out { width: var(--out); }
+.month-check-leftover:where([data-kind="planned"]) :is(.month-check-leftover__in, .month-check-leftover__out) { background: var(--color-surface-2); box-shadow: inset 0 0 0 1px var(--color-ink-muted); }
+/* Sobra: --in = 100%; o trecho começa 2px depois de Saiu, mínimo de 3px. Falta: --out = 100%. */
+.month-check-leftover:where([data-tone="favorable"]) .month-check-leftover__gap { left: min(calc(var(--out) + 2px), calc(100% - 3px)); right: 0; background: var(--color-green); }
+.month-check-leftover:where([data-tone="unfavorable"]) .month-check-leftover__gap { left: min(var(--in), calc(100% - 3px)); right: 0; border: 1px solid var(--color-danger); background: repeating-linear-gradient(135deg, var(--color-danger) 0 2px, var(--color-danger-soft) 2px 5px); }
+@media (forced-colors: active) {
+  .month-check-leftover__chip { border: 1px solid CanvasText; }
+  .month-check-leftover__track > i { forced-color-adjust: none; }
+  .month-check-leftover__in, .month-check-leftover__out { background: CanvasText; }
+  .month-check-leftover:where([data-kind="planned"]) :is(.month-check-leftover__in, .month-check-leftover__out) { background: Canvas; box-shadow: inset 0 0 0 1px CanvasText; }
+  .month-check-leftover:where([data-tone="favorable"]) .month-check-leftover__gap { background: Highlight; }
+  .month-check-leftover:where([data-tone="unfavorable"]) .month-check-leftover__gap { border-color: CanvasText; background: repeating-linear-gradient(135deg, CanvasText 0 2px, Canvas 2px 5px); }
+}
+
 @media (max-width: 1000px) {
   .month-check-blocks { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* Phone: each row leads with the difference; planned and actual go below. */
 @media (max-width: 600px) {
+  .month-check-leftover { max-width: none; }
+  .month-check-leftover__track { height: 10px; }
   .month-check-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .month-check-table, .month-check-table tbody { display: block; }
   .month-check-table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 10px 0; border-bottom: 1px solid var(--color-border); }

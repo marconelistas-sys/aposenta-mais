@@ -115,3 +115,33 @@ test('valores ocultos: nomes visíveis, todo valor mascarado, sem sinal, percent
   assert.match(html, /data-review-month-records="planned"/)
   assert.match(plain, /Conta 7 realizados, o último em 28\/10\./)
 })
+
+test('sobra do mês: selo com palavra e ícone e barras Entrou e Saiu, só a diferença colorida', () => {
+  const leftover = html => html.match(/<figure class="month-check-leftover"[\s\S]*?<\/figure>/)?.[0] || ''
+  const positive = leftover(view())
+  assert.match(positive, /data-kind="actual" data-tone="favorable" style="--in: 100%; --out: 53\.6%"/)
+  assert.equal(text(positive), 'Sobra CHF 4.550,00 Entrou Saiu')
+  assert.match(positive, /aria-label="Saiu CHF\s5\.250,00 dos CHF\s9\.800,00 que entrou\."/)
+  assert.match(positive, /month-check-leftover__gap/)
+
+  const deficitItems = monthCheckItems().map(item => item.id === 'a-salario' ? { ...item, amount: 3000 } : item)
+  const negative = leftover(view({ items: deficitItems }))
+  assert.match(negative, /data-tone="unfavorable" style="--in: 57\.1%; --out: 100%"/)
+  assert.equal(text(negative), 'Falta CHF 2.250,00 Entrou Saiu')
+  assert.match(negative, /aria-label="Saiu CHF\s5\.250,00, CHF\s2\.250,00 a mais do que entrou \(CHF\s3\.000,00\)\."/)
+  assert.doesNotMatch(negative, /−/, 'a palavra Falta já é o sinal')
+
+  const zero = leftover(view({ items: monthCheckItems().map(item => item.id === 'a-salario' ? { ...item, amount: 5250 } : item) }))
+  assert.match(zero, /data-tone="neutral"/)
+  assert.doesNotMatch(zero, /month-check-leftover__gap|<svg/)
+
+  const future = leftover(view({ month: '2026-12' }))
+  assert.match(future, /data-kind="planned" data-tone="favorable"/)
+  assert.equal(text(future), 'Sobra prevista CHF 5.750,00 Entra Sai')
+
+  assert.match(leftover(view({ month: '2026-11' })), /Sobra até agora|Falta até agora|^$/)
+  assert.equal(leftover(view({ items: monthCheckItems().filter(item => item.id !== 'a-salario') })), '', 'sem receita lançada, sem barras')
+  assert.equal(leftover(view({ items: [] })), '')
+  const hidden = view({}, { valuesHidden: true })
+  assert.doesNotMatch(hidden, /data-month-check-leftover|--in:|--out:/)
+})
