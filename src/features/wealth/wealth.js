@@ -154,7 +154,7 @@ export function renderWealth() {
 
     <section class="panel wealth-panel wealth-allocation-panel" aria-labelledby="wealth-classes-title">
       <p class="eyebrow">CARTEIRA</p><h2 id="wealth-classes-title">Distribuição dos investimentos</h2>
-      ${renderAssetAllocation(state)}
+      ${renderAssetAllocation(state, { calculator: true })}
       <a href="/carteira" data-route>Ver diagnóstico e alocação-alvo ${icon('arrowRight', 16)}</a>
     </section>
     ${assetsSection(composition, hidden, money)}

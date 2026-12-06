@@ -577,6 +577,8 @@
   font-variant-numeric: tabular-nums;
 }
 .financial-value { display: block; }
+/* A table cell keeps its table layout: as a block it loses the row height and its border drifts. */
+td.financial-value, th.financial-value { display: table-cell; }
 .financial-value--scroll { padding-bottom: .3rem; }
 .financial-value--scroll:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .plan-milestones dl > div, .property-solvency-assessment dl > div, .metric-card > div { min-width: 0; }

@@ -21,6 +21,22 @@
 .asset-allocation-holdings { list-style: none; padding: 8px 0 0; margin: 0; min-width: 190px; }
 .asset-allocation-holdings li { display: grid; gap: 3px; margin: 0 0 12px; font-weight: 400; overflow-wrap: anywhere; }
 .asset-allocation-holdings small { font-size: .8rem; color: var(--color-ink-soft); }
+.asset-allocation-class { display: flex; gap: 8px; align-items: flex-start; }
+.asset-allocation-class__pick { flex: none; width: 18px; height: 18px; margin: 7px 0 0; cursor: pointer; }
+span.asset-allocation-class__pick { cursor: default; }
+.asset-allocation-class details { min-width: 0; flex: 1; }
+.asset-allocation-holding__pick { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
+.asset-allocation-holding__pick input { flex: none; width: 16px; height: 16px; margin: 2px 0 0; cursor: pointer; }
+.asset-allocation-holding__pick + strong, .asset-allocation-holding__pick ~ small { padding-left: 24px; }
+.allocation-calculator { position: sticky; bottom: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between; margin-top: 16px; padding: 14px 16px; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-surface, #fff); box-shadow: 0 -4px 14px rgb(15 23 42 / .06); }
+.allocation-calculator__result { min-width: 0; flex: 1 1 260px; }
+.allocation-calculator__result p { margin: 0; }
+.allocation-calculator__total { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.allocation-calculator__total span { color: var(--color-ink-soft); font-size: .86rem; }
+.allocation-calculator__total strong { font-size: 1.25rem; overflow-wrap: anywhere; }
+.allocation-calculator__detail, .allocation-calculator__empty { margin-top: 4px; color: var(--color-ink-soft); font-size: .84rem; line-height: 1.5; }
+.allocation-calculator__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.allocation-calculator__actions .button { min-height: 36px; padding-block: 6px; }
 .asset-allocation-reading { margin-top: 20px; font-weight: 500; line-height: 1.6; }
 @media (min-width: 1181px) { .wealth-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 800px) {
