@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { portfolioAllocation } from '../src/domain/portfolio-allocation.js'
-import { renderAssetAllocation } from '../src/shared/asset-allocation.js'
+import { allocationItemKey, allocationSelection, portfolioAllocation } from '../src/domain/portfolio-allocation.js'
+import { renderAssetAllocation, resetAllocationCalculator } from '../src/shared/asset-allocation.js'
 
 const fixture = () => ({ currency: 'CHF', valuesHidden: false, lastUpdatedAt: '2026-10-07T10:00:00Z', plan: { currentAssets: 10000, investments: [
   { id: 'bond', name: 'Títulos', assetClass: 'fixed-income', amount: 6000 },
@@ -72,4 +72,39 @@ test('uma classe usa círculo completo e pequenas posições continuam acessíve
   assert.match(html, /&lt;script&gt;/)
   assert.doesNotMatch(html, /<script/)
   assert.ok(portfolioAllocation(state.plan).rows.find(row => row.key === 'equity').share > 0)
+})
+
+test('calculadora soma em centavos só os investimentos marcados e ignora chaves que saíram da carteira', () => {
+  const state = fixture()
+  state.plan.investments.push({ id: 'bond2', name: 'Tesouro', assetClass: 'fixed-income', amount: 0.1 }, { name: 'Sem id', assetClass: 'equity', amount: 0.2 })
+  const model = portfolioAllocation(state.plan)
+  const equity = model.rows.find(row => row.key === 'equity')
+  const noId = equity.items.findIndex(item => !item.id)
+  assert.equal(allocationItemKey(equity, equity.items[noId], noId), `equity:${noId}`)
+  const summary = allocationSelection(model, ['id:bond', 'id:bond2', `equity:${noId}`, 'id:removido'])
+  assert.equal(summary.amount, 6000.3)
+  assert.equal(summary.itemCount, 3)
+  assert.equal(summary.rest, 4000)
+  assert.ok(Math.abs(summary.share - 6000.3 / 10000.3) < 1e-12)
+  assert.deepEqual(summary.classes.map(row => [row.key, row.amount, row.complete]), [['fixed-income', 6000.1, true], ['equity', 0.2, false]])
+  assert.deepEqual(allocationSelection(model, []), { amount: 0, share: 0, rest: 10000.3, itemCount: 0, classes: [] })
+})
+
+test('calculadora aparece só quando pedida, com caixas acessíveis, centavos e nomes escapados', () => {
+  resetAllocationCalculator()
+  const state = fixture()
+  assert.doesNotMatch(renderAssetAllocation(state), /data-allocation-sum|data-allocation-calculator/)
+  state.plan.investments.push({ id: 'x"y', name: '<b>Fundo</b>', assetClass: 'equity', amount: 10.05 })
+  const html = renderAssetAllocation(state, { calculator: true })
+  assert.match(html, /data-allocation-calculator/)
+  assert.match(html, /aria-label="Somar a classe Renda fixa"/)
+  assert.match(html, /data-allocation-sum-item data-allocation-sum-of="equity" data-cents="1005" value="id:x&quot;y"/)
+  assert.match(html, /&lt;b&gt;Fundo&lt;\/b&gt;/)
+  assert.match(html, /Marque uma classe inteira ou investimentos específicos/)
+  assert.match(html, /data-total-cents="1001005"/)
+  // Classes com alvo mas sem saldo não ganham caixa de seleção.
+  state.plan.targetAllocation = { shares: { 'fixed-income': .4, equity: .4, cash: .1, pension: .1 }, band: .05 }
+  assert.doesNotMatch(renderAssetAllocation(state, { calculator: true }), /data-allocation-sum-class="pension"/)
+  state.valuesHidden = true
+  assert.doesNotMatch(renderAssetAllocation(state, { calculator: true }), /data-allocation-sum|data-cents/)
 })

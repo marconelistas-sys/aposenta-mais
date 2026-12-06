@@ -4,7 +4,7 @@ import { bindPensionImport } from './features/investments/pension-import.js'
 import { importPensionBalance } from './app/state.js'
 import { linkCreditCardPayments } from './domain/credit-card-payments.js'
 import { normalizePlanningHref } from './app/planning-routes.js'
-import { bindAssetAllocation } from './shared/asset-allocation.js'
+import { bindAllocationCalculator, bindAssetAllocation, syncAllocationCalculator } from './shared/asset-allocation.js'
 import { renderMonthlyBudgetComposition } from './features/cash-flow/monthly-budget-detail.js'
 import { bindSelectOptions, enhanceSelectOptions } from './shared/select-options.js'
 import { createPageLoader } from './app/page-loading.js'
@@ -175,6 +175,7 @@ import { correlationPresets, defaultClassCorrelations } from './domain/class-cor
 bindMoneyInputs(document)
 bindSelectOptions(document)
 bindAssetAllocation(document)
+bindAllocationCalculator(document)
 bindPensionImport(document, {
   getState: () => state,
   save: importPensionBalance,
@@ -358,6 +359,7 @@ function render({ focusMain = false, resetSimulation = false, indicateRecalculat
   }
   if (projectionFlowOpen && app.querySelector('[data-projection-flow-details]')) app.querySelector('[data-projection-flow-details]').open = true
   bindPlanningChartInteractions(app)
+  syncAllocationCalculator(app)
   revealSelectedBudgetPeriod(app)
   bindPaymentDialog(app)
   enhanceMoneyInputs(app, { hidden: state.valuesHidden })

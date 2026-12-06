@@ -26,3 +26,30 @@ export function portfolioAllocation(plan) {
   }).sort((a, b) => b.amount - a.amount || allocationClasses.indexOf(a.key) - allocationClasses.indexOf(b.key))
   return { total: totalCents / 100, rows, hasTarget: Boolean(shares), targetTotal: shares ? Object.values(shares).reduce((sum, share) => sum + share, 0) : null, band: target?.band, outsideCount: rows.filter(row => row.status && row.status !== 'within').length }
 }
+
+// Stable key for one holding of the allocation: its id, or class and position when it has none.
+export function allocationItemKey(row, item, index) {
+  return item.id ? `id:${item.id}` : `${row.key}:${index}`
+}
+
+// Sum of the holdings the person ticked, in cents so it reconciles with the table.
+// Keys that are no longer in the portfolio are ignored.
+export function allocationSelection(model, keys) {
+  const selected = keys instanceof Set ? keys : new Set(keys || [])
+  let cents = 0, itemCount = 0
+  const classes = []
+  for (const row of model.rows) {
+    let rowCents = 0, rowCount = 0
+    row.items.forEach((item, index) => {
+      if (!selected.has(allocationItemKey(row, item, index))) return
+      rowCents += Math.round(item.amount * 100)
+      rowCount += 1
+    })
+    if (!rowCount) continue
+    cents += rowCents
+    itemCount += rowCount
+    classes.push({ key: row.key, amount: rowCents / 100, itemCount: rowCount, complete: rowCount === row.items.length })
+  }
+  const totalCents = Math.round(model.total * 100)
+  return { amount: cents / 100, share: totalCents > 0 ? cents / totalCents : 0, rest: (totalCents - cents) / 100, itemCount, classes }
+}
