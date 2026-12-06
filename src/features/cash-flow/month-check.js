@@ -78,6 +78,27 @@ function table(check, f) {
   return `<div class="month-check-table-wrap"><table class="month-check-table" data-month-check-table data-columns="${columns.join(' ')}"><caption class="sr-only">${caption}</caption><thead><tr><td></td>${columns.map(key => `<th scope="col">${head[key]}</th>`).join('')}</tr></thead><tbody>${rows.map(row => `<tr data-month-check-row="${row[0]}"><th scope="row">${row[1]}</th>${columns.map(key => cell(key, row)).join('')}</tr>`).join('')}</tbody></table></div>`
 }
 
+// Sobra do mês em barras: Entrou e Saiu na mesma escala; só a diferença tem cor
+// (verde liso = sobra, vermelho hachurado = falta), com palavra e ícone junto.
+// Sem valores (ocultos) ou sem receita que dê sentido à sobra, não aparece.
+function leftover(check, f) {
+  const kind = check.timing === 'future' ? 'planned' : 'actual'
+  const { income, expenses, balance } = check.totals
+  if (f.hidden || !(kind === 'planned' ? income.hasPlanned : income.hasActual)) return ''
+  const entered = Math.max(0, income[kind]), left = Math.max(0, expenses[kind]), net = balance[kind]
+  const scale = Math.max(entered, left)
+  if (scale <= 0) return ''
+  const pct = value => `${Math.round(value / scale * 1000) / 10}%`
+  const tone = isZero(net) ? 'neutral' : net > 0 ? 'favorable' : 'unfavorable'
+  const label = `${tone === 'unfavorable' ? 'Falta' : 'Sobra'}${{ past: '', current: ' até agora', future: ' prevista' }[check.timing]}`
+  const mark = tone === 'neutral' ? '' : `<span aria-hidden="true">${icon(tone === 'favorable' ? 'check' : 'alertTriangle', 16)}</span>`
+  const [inVerb, outVerb] = kind === 'planned' ? ['Entra', 'Sai'] : ['Entrou', 'Saiu']
+  const reading = tone === 'neutral' ? `${outVerb} o mesmo que ${inVerb.toLowerCase()}: ${f.money(left)}.`
+    : tone === 'favorable' ? `${outVerb} ${f.money(left)} dos ${f.money(entered)} que ${inVerb.toLowerCase()}.`
+    : `${outVerb} ${f.money(left)}, ${f.money(net)} a mais do que ${inVerb.toLowerCase()} (${f.money(entered)}).`
+  return `<figure class="month-check-leftover" data-month-check-leftover data-kind="${kind}" data-tone="${tone}" style="--in: ${pct(entered)}; --out: ${pct(left)}"><figcaption class="month-check-leftover__chip">${mark}${label} <strong>${f.money(net)}</strong></figcaption><div class="month-check-leftover__bars" role="img" aria-label="${escapeHtml(reading)}"><span>${inVerb}</span><span class="month-check-leftover__track"><i class="month-check-leftover__in"></i></span><span>${outVerb}</span><span class="month-check-leftover__track"><i class="month-check-leftover__out"></i>${tone === 'neutral' ? '' : '<i class="month-check-leftover__gap"></i>'}</span></div></figure>`
+}
+
 function categoryLink(row, check) {
   return `<button type="button" class="month-check-category" data-open-month-category="${escapeHtml(row.categoryId)}" data-month="${escapeHtml(check.month)}" aria-label="Abrir ${escapeHtml(row.category)} em Categorias">${escapeHtml(row.category)}<span aria-hidden="true">›</span></button>`
 }
@@ -161,7 +182,7 @@ export function renderMonthCheck(state, { today = new Date() } = {}) {
   const reply = answer(check, f)
   const showTable = check.hasPlanned || check.hasActual
   const when = `${capitalize(formatMonth(check.month))} · ${timingLabel[check.timing]}`
-  const head = `<section class="panel month-check" data-month-check data-timing="${check.timing}" aria-labelledby="month-check-title"><header class="month-check__head"><p class="eyebrow month-check__when">${escapeHtml(when)}</p><h2 id="month-check-title" class="month-check__answer">${reply.title}</h2>${reply.detail ? `<p class="month-check__detail">${reply.detail}</p>` : ''}${reply.actions ? `<div class="month-check__actions">${reply.actions}</div>` : ''}</header>${showTable ? table(check, f) : ''}</section>`
+  const head = `<section class="panel month-check" data-month-check data-timing="${check.timing}" aria-labelledby="month-check-title"><header class="month-check__head"><p class="eyebrow month-check__when">${escapeHtml(when)}</p><h2 id="month-check-title" class="month-check__answer">${reply.title}</h2>${reply.detail ? `<p class="month-check__detail">${reply.detail}</p>` : ''}${reply.actions ? `<div class="month-check__actions">${reply.actions}</div>` : ''}</header>${showTable ? leftover(check, f) + table(check, f) : ''}</section>`
   const blocks = [exceptions(check, f), pending(check, f)].filter(Boolean)
   return `<div class="month-check-layout">${head}${blocks.length ? `<div class="month-check-blocks${blocks.length === 1 ? ' month-check-blocks--single' : ''}">${blocks.join('')}</div>` : ''}${footer(check, state.currency)}</div>`
 }

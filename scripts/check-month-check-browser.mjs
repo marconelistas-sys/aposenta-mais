@@ -74,8 +74,22 @@ try {
   // The list closes with the table, to the cent.
   assert.match(await page.locator('[data-month-check-total]').innerText(), /=\s\+CHF\s400,00/)
   assert.equal(await page.locator('#month-check-over-title').evaluate(node => getComputedStyle(node.closest('.month-check-blocks')).gridTemplateColumns.split(' ').length), 2, 'blocos lado a lado acima de 1000 px')
+  // Sobra: selo com palavra e cor do sentido, barras na mesma escala, sem valores nas barras.
+  const leftover = page.locator('[data-month-check-leftover]')
+  assert.equal(await leftover.getAttribute('data-tone'), 'favorable')
+  assert.match(await leftover.locator('figcaption').innerText(), /^Sobra\s+CHF\s4\.550,00$/)
+  assert.match(await leftover.locator('[role="img"]').getAttribute('aria-label'), /^Saiu CHF\s5\.250,00 dos CHF\s9\.800,00 que entrou\.$/)
+  const bars = await leftover.evaluate(node => {
+    const width = selector => node.querySelector(selector).getBoundingClientRect()
+    const track = width('.month-check-leftover__track'), out = width('.month-check-leftover__out'), gap = width('.month-check-leftover__gap')
+    return { track: track.width, out: out.width, gapLeft: gap.left - track.left, gapWidth: gap.width, color: getComputedStyle(node.querySelector('.month-check-leftover__gap')).backgroundColor }
+  })
+  assert.ok(Math.abs(bars.out / bars.track - .536) < .01, `Saiu ocupa 53,6% da escala: ${JSON.stringify(bars)}`)
+  assert.ok(bars.gapLeft > bars.out && bars.gapWidth > 0, 'trecho da sobra depois de Saiu')
+  assert.notEqual(bars.color, 'rgba(0, 0, 0, 0)')
   assert.equal(await noOverflow(page), true)
   await page.screenshot({ path: join(output, 'conferir-1440.png'), fullPage: true })
+  await page.locator('[data-month-check]').screenshot({ path: join(output, 'conferir-sobra-1440.png') })
 
   // T4: "Lançar realizado" reaches the amount field in 1 click, prefilled.
   await page.locator('[data-record-budget-category="insurance"]').click()
