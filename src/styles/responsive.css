@@ -491,6 +491,19 @@
 .planning-chart-swatch { display: inline-block; flex-shrink: 0; width: 1.2rem; border-top: 3px solid var(--chart-color); }
 .planning-chart-swatch--bar, .planning-chart-swatch--band { width: .8rem; height: .8rem; border: 0; border-radius: 2px; background: var(--chart-color); }
 .planning-chart-swatch--band { opacity: .65; }
+/* Stacked bars: parts are a static key (no filter), so the pile always adds up to the year total. */
+.planning-chart-legend__stack { display: inline-flex; align-items: center; gap: .4rem; min-height: 36px; padding: .4rem .55rem; color: var(--color-ink); }
+.planning-chart-swatch--stack { width: .8rem; height: .8rem; border: 0; border-radius: 2px; background: var(--chart-color); }
+.planning-chart-swatch--hatch { background: repeating-linear-gradient(135deg, var(--chart-color) 0 2px, rgb(255 255 255 / 60%) 2px 4px); }
+.planning-chart-seg { stroke: var(--color-surface); stroke-width: .6; }
+.projection-composition { display: grid; gap: .6rem; margin: .4rem 0 .2rem; }
+.projection-composition .segmented-control { justify-self: start; }
+.projection-composition p { margin: 0; }
+@media (forced-colors: active) {
+  .planning-chart-seg, .planning-chart-swatch--stack { forced-color-adjust: none; }
+  .planning-chart-seg { stroke: CanvasText; }
+  .planning-chart-swatch--stack { outline: 1px solid CanvasText; }
+}
 .planning-chart-readout { position: absolute; z-index: 2; inset-block-start: 1.5rem; inset-inline-end: 1rem; max-width: min(30rem, calc(100% - 2rem)); padding: .8rem 1rem; border: 1px solid var(--color-border-strong); border-radius: .5rem; box-shadow: var(--shadow-raised); background: rgb(255 255 255 / 96%); color: var(--color-ink); pointer-events: none; font-size: .8rem; }
 .planning-chart [hidden] { display: none !important; }
 .planning-chart-readout h3 { font-size: .9rem; margin: 0 0 .5rem; }

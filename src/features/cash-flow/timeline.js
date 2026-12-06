@@ -10,6 +10,7 @@ import { cashFlowChartView } from '../../shared/cash-flow-line-chart.js'
 import { annualRowsInPriceBasis, priceBasisInflation } from '../../domain/inflation-display.js'
 import { inflationRateLabel, nominalBasisSentence, nominalIndexExplanation } from '../../shared/market-indicators.js'
 import { planningChart } from '../../shared/planning-chart.js'
+import { projectionComposition } from '../../domain/projection-composition.js'
 import { renderPropertyFilter } from '../../shared/property-solvency.js'
 import { cashFlowDetailIndex, cashFlowDetailPanels } from '../../shared/cash-flow-detail.js'
 import { renderFinancialReconciliation } from '../../shared/financial-reconciliation.js'
@@ -41,6 +42,29 @@ function retirementPremises(retirement) {
     ${renderPropertyFilter(state.cashFlow, state.valuesHidden)}</section>`
 }
 
+const compositionCopy = {
+  origin: 'Cada barra soma o patrimônio financeiro no fim do ano: o patrimônio de partida (saldos cadastrados hoje), mais as sobras do orçamento, os rendimentos e os créditos previdenciários acumulados desde então. Saques para cobrir o orçamento e imposto sobre resgates descem abaixo do zero. O primeiro ano inclui só os meses restantes do ano-base.',
+  allocation: 'Cada barra mostra em que classe está o patrimônio financeiro no fim do ano. A sobra do orçamento entra nos investimentos até o aporte mensal cadastrado; o restante fica no caixa do planejamento (hachurado). Um déficit que os investimentos disponíveis não cobriram desce abaixo do zero, em vermelho.'
+}
+
+// Barras empilhadas ano a ano (de onde vem | onde está), com as linhas do total e da liquidez.
+function compositionChart(rows, display, input, life, basis) {
+  const kind = cashFlowChartView.composition === 'allocation' ? 'allocation' : 'origin'
+  const lines = [{ key: 'financialAssets', label: 'Patrimônio financeiro', color: '#17243b', width: 2.5, emphasize: true }, { key: 'liquidAssets', label: 'Liquidez disponível', color: '#475569', dash: '6 3' }]
+  let composition = null, problem = ''
+  try { composition = projectionComposition(kind, rows, display) } catch (error) { problem = error.message }
+  const toggle = `<div class="segmented-control" role="group" aria-label="Composição das barras">${[['origin', 'De onde vem'], ['allocation', 'Onde está']].map(([key, label]) => `<button type="button" class="${key === kind ? 'is-active' : ''}" data-projection-composition="${key}" aria-pressed="${key === kind}">${label}</button>`).join('')}</div>`
+  const lineNote = 'A linha contínua é o patrimônio financeiro; a tracejada, a liquidez disponível para despesas. Quando todos os investimentos estão disponíveis, os dois saldos coincidem. Abaixo de zero, a liquidez é o déficit acumulado que os recursos disponíveis não cobriram.'
+  const note = composition ? `${compositionCopy[kind]}${basis === 'nominal' ? ' Na base nominal, cada parcela é corrigida para a moeda do ano.' : ''} ${lineNote}` : `<span role="status">${escapeHtml(problem || 'Distribuição por classe indisponível neste recorte.')}</span> ${lineNote}`
+  const last = composition?.rows.at(-1)
+  const money = value => privateProjectedCurrency(value, false, state.currency)
+  const summary = last ? `Em ${last.year}, patrimônio financeiro ${money(last.financialAssets)}: ${composition.segments.filter(segment => Math.abs(last[segment.key]) >= 0.5).map(segment => `${segment.label} ${money(last[segment.key])}`).join(', ')}.` : ''
+  const series = composition ? [...composition.segments.map(segment => ({ ...segment, type: 'stack' })), ...lines] : lines
+  return `<div class="projection-composition" data-projection-composition-view="${kind}">${toggle}<p class="annual-chart-basis">${note}</p></div>
+    ${planningChart({ ...input, rows: composition ? composition.rows : display, title: 'Patrimônio financeiro e liquidez ao fim de cada ano', lifeContext: life, financialBreakdown: kind === 'origin', summary, series })}
+`
+}
+
 function projectedCharts(rows, plan, markers, annual) {
   if (state.valuesHidden) return '<p>Valores ocultos. Gráfico e composição ocultos.</p>'
   const baseYear = new Date().getUTCFullYear()
@@ -67,9 +91,8 @@ function projectedCharts(rows, plan, markers, annual) {
     { key: 'outflows', label: 'Despesas e metas previstas', color: '#64748b', dash: '6 3', monthly: true },
     { key: 'freeCashFlow', label: 'Saldo previsto antes dos rendimentos', color: '#17243b', width: 3, emphasize: true, monthly: true }
   ]
-  const financial = annual ? `<section class="cash-flow-wealth-chart annual-chart-section" aria-label="Evolução do patrimônio financeiro e da liquidez"><div class="annual-chart-heading"><div><span class="annual-chart-kind">SALDOS NO FECHAMENTO DE DEZEMBRO</span><h3>Patrimônio financeiro e liquidez</h3></div></div>
-    <p>Patrimônio financeiro reúne os investimentos disponíveis e restritos. Liquidez é a parcela disponível para pagar despesas. A diferença entre as duas linhas é o saldo financeiro restrito. Quando todos os investimentos estão disponíveis, os dois saldos coincidem. Abaixo de zero, a liquidez representa o déficit acumulado que os recursos disponíveis não cobriram. As linhas compartilham valores e não devem ser somadas. Imóveis e dívidas aparecem na composição separada abaixo.</p>
-    ${planningChart({ ...input, title: 'Patrimônio financeiro e liquidez ao fim de cada ano', lifeContext: life, financialBreakdown: true, series: [{ key: 'financialAssets', label: 'Patrimônio financeiro', color: '#475569', width: 3, emphasize: true }, { key: 'liquidAssets', label: 'Liquidez disponível', color: '#2855c7', dash: '2 3' }] })}
+  const financial = annual ? `<section class="cash-flow-wealth-chart annual-chart-section" aria-label="Evolução do patrimônio financeiro e da liquidez"><div class="annual-chart-heading"><div><span class="annual-chart-kind">SALDOS NO FECHAMENTO DE DEZEMBRO</span><h3>De onde vem e onde está o patrimônio financeiro</h3></div></div>
+    ${compositionChart(rows, display, input, life, basis)}
     <details class="disclosure"><summary>Comparar patrimônio restrito, bens e dívidas</summary><p>Saldos financeiros restritos não estão disponíveis para despesas até a liberação cadastrada. Bens não geram caixa automaticamente. Patrimônio total é financeiro mais bens, menos dívidas. O patrimônio considerado respeita o filtro de imóveis nas Premissas.</p>
     ${planningChart({ ...input, title: 'Composição patrimonial projetada', lifeContext: { ...life, milestones: [] }, series: [{ key: 'restrictedFinancial', label: 'Financeiro restrito', color: '#7c69a8', dash: '6 3' }, { key: 'assets', label: 'Bens e direitos', color: '#64748b', dash: '2 3' }, { key: 'liabilities', label: 'Dívidas', color: '#9a6b00', dash: '8 4' }, { key: 'netWorth', label: 'Patrimônio total líquido de dívidas', color: '#167454' }, { key: 'solvencyNetWorth', label: 'Patrimônio considerado pelo filtro de imóveis', color: '#475569' }] })}</details></section>` : '<p>Este recorte compara fluxos previstos, sem projetar saldos patrimoniais ou rendimentos. Selecione a idade-alvo para avaliar a evolução patrimonial completa.</p>'
   return `<section class="cash-flow-line-view" data-cash-flow-line-view><div class="annual-chart-toolbar"><label class="cash-flow-price-control">Base dos valores <select data-cash-flow-price-basis><option value="real" ${basis === 'real' ? 'selected' : ''}>Poder de compra de ${baseYear}</option><option value="nominal" ${basis === 'nominal' ? 'selected' : ''}>Valores nominais de cada ano</option></select></label><label>Ano selecionado nos gráficos<select data-cash-flow-year>${display.map((row, rowIndex) => `<option value="${rowIndex}" ${rowIndex === index ? 'selected' : ''}>${escapeHtml(projectionPeriodLabel(row, life.periods[rowIndex]))}</option>`).join('')}</select></label></div>

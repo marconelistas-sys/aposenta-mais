@@ -202,6 +202,7 @@ function switchSessionPlan() {
   cashFlowChartView.basis = 'real'
   cashFlowChartView.wealth = 'essential'
   cashFlowChartView.flow = 'budget'
+  cashFlowChartView.composition = 'origin'
   timelineView.selectedYear = null
   cancelRisk(true)
   cancelGoals(true)
@@ -1675,6 +1676,17 @@ document.addEventListener('click', async (event) => {
       render()
       showToast(migrationToggle.dataset.resolveMigration ? 'Pendência marcada como resolvida. O alerta sai da avaliação.' : 'Pendência reaberta.')
     } catch (error) { showToast(error.message) }
+    return
+  }
+
+  // Projeção patrimonial: barras por origem ou por classe, mantendo o ano escolhido.
+  const compositionButton = event.target.closest('[data-projection-composition]')
+  if (compositionButton) {
+    const selectedYear = compositionButton.closest('[data-cash-flow-line-view]')?.querySelector('[data-cash-flow-year]')?.selectedOptions[0]?.textContent.match(/^\d{4}/)?.[0]
+    if (selectedYear) { timelineView.selectedYear = selectedYear; cashFlowChartView.selectedYear = selectedYear }
+    cashFlowChartView.composition = compositionButton.dataset.projectionComposition === 'allocation' ? 'allocation' : 'origin'
+    render()
+    app.querySelector(`[data-projection-composition="${cashFlowChartView.composition}"]`)?.focus({ preventScroll: true })
     return
   }
 
