@@ -29,6 +29,7 @@ export function mergeStatementItem(previous, incoming) {
     ...(typeof previous.ignoreCreditCardPayment === 'boolean' ? { ignoreCreditCardPayment: previous.ignoreCreditCardPayment } : {}),
     // A decision made in the review wins over the one stored earlier.
     ...(incoming.transferDecision || previous.transferDecision ? { transferDecision: incoming.transferDecision || previous.transferDecision } : {}),
+    ...(previous.country ? { country: previous.country } : {}),
     ...(previous.householdOwner ? { householdOwner: previous.householdOwner } : {}),
     ...(keepCategory ? { categoryId: previous.categoryId, categoryOrigin: 'confirmed' } : {})
   }

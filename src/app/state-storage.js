@@ -1,3 +1,4 @@
+import { validBudgetCountry } from '../domain/budget-country.js'
 import { sanitizeCreditCardBill } from '../domain/credit-card-payments.js'
 import { transactionTime } from '../shared/transaction-date.js'
 import { reconcileOwnTransfers } from '../domain/own-transfers.js'
@@ -204,6 +205,7 @@ export function sanitizeCashFlowItem(item, index = 0, customCategories = [], fal
     id: safeId(item.id, `item-${index + 1}`),
     type,
     categoryId: category.id,
+    ...(validBudgetCountry(item.country) ? { country: item.country } : {}),
     ...(creditCardBill ? { creditCardBill } : {}),
     ...(category.budgetGroup === 'pension' && type === 'expense' && recordKind === 'planned' && item.frequency === 'monthly' && typeof item.pensionCapitalRelease === 'boolean' ? { pensionCapitalRelease: item.pensionCapitalRelease } : {}),
     ...(category.budgetGroup === 'pension' && type === 'expense' && recordKind === 'planned' && item.frequency === 'monthly' && Object.hasOwn(item, 'pensionInvestmentId') ? { pensionInvestmentId: item.pensionInvestmentId === null || item.pensionInvestmentId === '' ? null : safeId(item.pensionInvestmentId, null) } : {}),
@@ -321,6 +323,9 @@ export function sanitizeCashFlow(candidate = {}, currency = 'BRL', customCategor
   const analyses = sanitizeStatementHistory(source.statementAnalyses)
   if (analyses.length) cashFlow.statementAnalyses = analyses
   cashFlow.ownStatementAccounts = [...new Set((Array.isArray(source.ownStatementAccounts) ? source.ownStatementAccounts : []).filter(value => typeof value === 'string' && value && value.length <= 128))].slice(0, 100)
+  if (source.statementAccountCountries && typeof source.statementAccountCountries === 'object' && !Array.isArray(source.statementAccountCountries)) {
+    cashFlow.statementAccountCountries = Object.fromEntries(Object.entries(source.statementAccountCountries).filter(([account, country]) => account && account.length <= 128 && validBudgetCountry(country)).slice(0, 100))
+  }
   cashFlow.ledger = sanitizeLedger(source.ledger)
   const paymentMatches = sanitizePaymentMatches(source.paymentMatches)
   if (paymentMatches.length) cashFlow.paymentMatches = paymentMatches

@@ -96,7 +96,7 @@ test('menu separates understanding from entering values; budget and projection s
     const groups = groupedNavigation()
     assert.deepEqual(groups.map(group => group.title), ['Entender', 'Lançar e ajustar', 'Planejar e simular', 'Riscos', 'Conta e privacidade'])
     const byTitle = title => groups.find(group => group.title === title).items.map(item => item.href)
-    assert.deepEqual(byTitle('Entender'), ['/', '/panorama'])
+    assert.deepEqual(byTitle('Entender'), ['/', '/panorama', '/conteudos'])
     assert.deepEqual(byTitle('Lançar e ajustar'), ['/orcamento', '/contas', '/extratos', '/calendario', '/carteira', '/patrimonio', '/consorcios'])
     assert.ok(byTitle('Planejar e simular').includes('/fluxo-caixa'))
     assert.ok(byTitle('Riscos').includes('/cambio'))

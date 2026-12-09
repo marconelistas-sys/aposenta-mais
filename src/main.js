@@ -1,3 +1,5 @@
+import { budgetCountryView, budgetCountryState } from './shared/budget-country.js'
+import { validBudgetCountry } from './domain/budget-country.js'
 import { previewInvestmentBalances } from './domain/statement-investment-balances.js'
 import { previewAccountBalances, unlinkedCashItems } from './domain/statement-account-balances.js'
 import { bindPensionImport } from './features/investments/pension-import.js'
@@ -102,7 +104,7 @@ import {
 } from './app/sync-state.js'
 import { calculateMultiCurrencyCashFlow, retirementContributionSchedules } from './domain/cash-flow.js'
 import { projectRetirementWithSchedules } from './domain/retirement.js'
-import { renderContent } from './features/content/content.js'
+import { renderContent, bindFinancialLearning } from './features/content/content.js'
 import { renderDashboard } from './features/dashboard/dashboard.js'
 import { renderWealth } from './features/wealth/wealth.js'
 import { renderCashFlow, renderBudgetEntries, updateStatementReviewDialog, readStatementMapping, statementImportBlockReason, updateBudgetEntryResults, ownTransferChoice, investmentChoice, assetChoice } from './features/cash-flow/cash-flow.js'
@@ -172,6 +174,7 @@ import { bindPageTabs, revealInPageTab, selectPageTab } from './shared/page-tabs
 import { classVolatility } from './domain/risk-plan.js'
 import { correlationPresets, defaultClassCorrelations } from './domain/class-correlation.js'
 
+bindFinancialLearning(document)
 bindMoneyInputs(document)
 bindSelectOptions(document)
 bindAssetAllocation(document)
@@ -725,6 +728,7 @@ function cashItemInputFromForm(form) {
     type: category.type,
     categoryId: category.id,
     description: form.elements.namedItem('description').value,
+    country: form.elements.namedItem('country')?.value || 'unspecified',
     householdOwner: form.elements.namedItem('householdOwner')?.value || 'unspecified',
     amount: parseMoney(form.elements.namedItem('amount').value),
     currency: form.elements.namedItem('currency').value,
@@ -787,9 +791,9 @@ function openCashItemDialog(id) {
   if (!item || !dialog || !form) throw new TypeError('Lançamento não encontrado.')
   delete dialog.dataset.budgetEntryId
   form.elements.namedItem('itemId').value = item.id
-  for (const field of ['categoryId', 'description', 'amount', 'currency', 'frequency', 'startDate', 'endDate', 'endMode', 'recordKind', 'householdOwner', 'pensionInvestmentId']) {
+  for (const field of ['categoryId', 'description', 'amount', 'currency', 'frequency', 'startDate', 'endDate', 'endMode', 'recordKind', 'householdOwner', 'country', 'pensionInvestmentId']) {
     const input = form.elements.namedItem(field)
-    if (input) setFormFieldValue(input, item[field] ?? (field === 'householdOwner' ? 'unspecified' : ''))
+    if (input) setFormFieldValue(input, item[field] ?? (['householdOwner', 'country'].includes(field) ? 'unspecified' : ''))
   }
   const pensionCapital = form.elements.namedItem('pensionCapitalRelease')
   if (pensionCapital) pensionCapital.value = item.pensionCapitalRelease === false ? 'no' : 'yes'
@@ -1163,6 +1167,7 @@ document.addEventListener('click', async (event) => {
         form.elements.namedItem('frequency').value = 'occasional'
         guideBudgetForm(form, state.customCategories, incomeIndexationContext(state))
       }
+      if (budgetCountryView.selected !== 'all') dialog.querySelector('[name="country"]').value = budgetCountryView.selected
       dialog.showModal()
       dialog.querySelector('[name="categoryId"]')?.focus()
     }
@@ -2006,6 +2011,27 @@ document.addEventListener('change', async (event) => {
     paymentView.filter = event.target.value
     render()
     app.querySelector('[data-payment-filter]')?.focus({ preventScroll: true })
+    return
+  }
+  if (event.target.matches('[data-statement-account-country]')) {
+    const account = event.target.dataset.statementAccountCountry
+    const country = event.target.value
+    if (country && !validBudgetCountry(country)) return
+    const mapping = { ...state.cashFlow.statementAccountCountries }
+    if (country) mapping[account] = country
+    else delete mapping[account]
+    updateCashFlow({ statementAccountCountries: mapping })
+    render()
+    const control = [...app.querySelectorAll('[data-statement-account-country]')].find(node => node.dataset.statementAccountCountry === account)
+    if (control) { control.closest('details').open = true; control.focus({ preventScroll: true }) }
+    return
+  }
+  if (event.target.matches('[data-budget-country]')) {
+    const value = event.target.value
+    if (value !== 'all' && !validBudgetCountry(value)) return
+    budgetCountryView.selected = value
+    render()
+    app.querySelector('[data-budget-country]')?.focus({ preventScroll: true })
     return
   }
   const budgetFilters = event.target.closest('[data-budget-filters]')
@@ -2962,9 +2988,9 @@ window.addEventListener('popstate', () => {
 })
 bindMonthlyHints(document)
 bindPageTabs(app)
-bindBudgetOverviewInteractions(app, () => state, updateBudgetReferenceMonth)
-bindBudgetCategoriesInteractions(app, () => state)
-bindBudgetYearToDateInteractions(app, () => state)
+bindBudgetOverviewInteractions(app, () => window.location.pathname === '/orcamento' ? budgetCountryState(state) : state, updateBudgetReferenceMonth)
+bindBudgetCategoriesInteractions(app, () => window.location.pathname === '/orcamento' ? budgetCountryState(state) : state)
+bindBudgetYearToDateInteractions(app, () => window.location.pathname === '/orcamento' ? budgetCountryState(state) : state)
 document.addEventListener('input', event => {
   const group = event.target.closest?.('[data-target-dimension]')
   if (!group) return

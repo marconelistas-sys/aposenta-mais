@@ -1,3 +1,4 @@
+import { budgetCountryView } from '../../shared/budget-country.js'
 import { resetBudgetOverview } from './budget-overview.js'
 import { resetBudgetCategories } from './budget-categories.js'
 import { resetBudgetYearToDate } from './budget-year-to-date.js'
@@ -10,6 +11,7 @@ export function resetBudgetEntriesView() {
   resetBudgetYearToDate()
   Object.assign(budgetEntriesView, { search: '', period: 'active', type: 'all', recordKind: 'all' })
   budgetOwnerView.selected = 'all'
+  budgetCountryView.selected = 'all'
 }
 const normalize = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR')
 export function filterBudgetEntries(items, filters = budgetEntriesView, owner = budgetOwnerView.selected) {

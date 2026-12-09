@@ -12,7 +12,7 @@ const money = (amount, state) => privateCurrency(amount, false, true, state.curr
 
 function overviewData(state) {
   const year = budgetOverviewView.year ?? (Number(state.cashFlow.referenceMonth?.slice(0, 4)) || 2026)
-  const key = [state.cashFlow, state.plan, state.exchangeRates, state.customCategories, state.currency, year, budgetOverviewView.period]
+  const key = [state.cashFlow, state.plan, state.exchangeRates, state.customCategories, state.currency, year, budgetOverviewView.period, state.budgetCountry]
   if (cachedData && key.every((value, index) => value === cachedData.key[index])) return cachedData.value
   const selected = buildBudgetYear(state, year)
   const periods = budgetOverviewView.period === 'years'
