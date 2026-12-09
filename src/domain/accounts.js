@@ -1,3 +1,4 @@
+import { validBudgetCountry } from './budget-country.js'
 import { currencies } from '../shared/currencies.js'
 
 export function validDate(value) {
@@ -8,6 +9,7 @@ export function validDate(value) {
 const validId = id => typeof id === 'string' && /^[\w:-]{1,80}$/.test(id)
 const hasCents = value => Math.abs(value * 100 - Math.round(value * 100)) < 0.0001
 export function validateAccount(account) {
+  if (account.country !== undefined && !validBudgetCountry(account.country)) throw new RangeError('País da conta inválido.')
   if (!validId(account.id) || typeof account.name !== 'string' || !account.name.trim() || account.name.length > 60 || !Object.hasOwn(currencies, account.currency) || !Number.isFinite(account.openingBalance) || !hasCents(account.openingBalance) || Math.abs(account.openingBalance) > 1e9 || !validDate(account.openingDate)) throw new RangeError('Revise nome, moeda, data e saldo inicial da conta. Use até duas casas decimais.')
 }
 export function validateMovement(movement, accounts) {
@@ -23,6 +25,7 @@ export function sanitizeLedger(value) {
   for (const raw of Array.isArray(value?.accounts) ? value.accounts.slice(0, 20) : []) {
     if (!raw) continue
     const account = { id: raw.id, name: raw.name, currency: raw.currency, openingBalance: raw.openingBalance, openingDate: raw.openingDate }
+    if (validBudgetCountry(raw.country)) account.country = raw.country
     if (validId(raw.investmentId) && validDate(raw.investmentSyncDate)) { account.investmentId = raw.investmentId; account.investmentSyncDate = raw.investmentSyncDate }
     try { validateAccount(account); if (!accounts.some(item => item.id === account.id)) accounts.push(account) } catch {}
   }

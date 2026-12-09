@@ -8,6 +8,7 @@ export const primaryNavigation = [
   { href: '/fluxo-caixa', label: 'Projeção patrimonial', mobileLabel: 'Projeção', icon: 'trendUp', tab: 'anual' }
 ]
 export const additionalNavigation = [
+  { href: '/conteudos', label: 'Aprender e calcular', icon: 'book' },
   { href: '/contas', label: 'Contas e movimentos', icon: 'bank' },
   { href: '/extratos', label: 'Extratos bancários', icon: 'document' },
   { href: '/calendario', label: 'Calendário e dívidas', icon: 'calendar' },
@@ -26,7 +27,7 @@ export const additionalNavigation = [
 // The full menu separates reading the situation (Entender) from the screens
 // that enter and adjust values (docs/product/panorama-financeiro.md).
 export const navigationGroups = [
-  { title: 'Entender', hrefs: ['/', '/panorama'] },
+  { title: 'Entender', hrefs: ['/', '/panorama', '/conteudos'] },
   { title: 'Lançar e ajustar', hrefs: ['/orcamento', '/contas', '/extratos', '/calendario', '/carteira', '/patrimonio', '/consorcios'] },
   { title: 'Planejar e simular', hrefs: ['/plano', '/objetivos', '/fluxo-caixa', '/simulacoes', '/viabilidade', '/apos-aposentadoria'] },
   { title: 'Riscos', hrefs: ['/riscos', '/riscos-mensais', '/cambio'] },

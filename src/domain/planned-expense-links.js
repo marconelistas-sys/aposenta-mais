@@ -1,5 +1,5 @@
 const normalized = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
-const key = item => JSON.stringify([item.categoryId, item.currency, item.householdOwner || 'unspecified'])
+const key = item => JSON.stringify([item.categoryId, item.currency, item.householdOwner || 'unspecified', item.country || 'unspecified'])
 const eligible = item => item.type === 'expense' && item.isActive && item.budgetAmount > 0 && !(item.frequency === 'occasional' && !item.startDate) && !item.transferMatch && !item.transferPending && item.transferDecision !== 'own'
 
 // These associations compare a month's budget, without marking a bill as paid.

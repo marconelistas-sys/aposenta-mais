@@ -10,6 +10,7 @@ export function changeAccounts(action, data) {
     if (!id && ledger.accounts.length >= 20) throw new RangeError('Limite de 20 contas.')
     if (data.get('openingBalance') === null || String(data.get('openingBalance')).trim() === '') throw new RangeError('Informe o saldo inicial.')
     const account = { id: id || crypto.randomUUID(), name: String(data.get('name') || '').trim(), currency: data.get('currency'), openingDate: data.get('openingDate'), openingBalance: Number(data.get('openingBalance')) }
+    account.country = data.get('country') || current?.country || 'unspecified'
     validateAccount(account)
     if (current && current.currency !== account.currency && ledger.movements.some(item => item.accountId === id || item.destinationId === id)) throw new RangeError('Não altere a moeda de uma conta com movimentos. Crie outra conta para essa moeda.')
     ledger.accounts = current ? ledger.accounts.map(item => item.id === id ? { ...current, ...account } : item) : [...ledger.accounts, account]

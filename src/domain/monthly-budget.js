@@ -1,3 +1,4 @@
+import { budgetItemCountry } from './budget-country.js'
 import { summarizeCashFlowItems } from './cash-flow.js'
 import { pensionOutsideBudget } from './pension-budget.js'
 import { prepareCommitmentSchedules } from './financial-calendar.js'
@@ -12,6 +13,7 @@ const emptyCoverage = () => ({ count: 0, income: 0, expenses: 0, annual: 0, recu
 function prepareMonthlySource(state) {
   return {
     ...state.cashFlow,
+    items: state.cashFlow.items.map(item => ({ ...item, country: budgetItemCountry(item, state) })),
     retirementMonth: state.cashFlow.retirementMonth || state.plan?.retirementMonth,
     spouseRetirementMonth: state.plan?.spouseEnabled ? state.plan.spouseRetirementMonth : null,
     commitmentSchedules: prepareCommitmentSchedules(state.cashFlow.commitments),
@@ -41,6 +43,8 @@ function monthlyBudget(state, month, cashFlow) {
     convertedItems: []
   }
   for (const source of result.convertedItems) {
+    const country = budgetItemCountry(source, state)
+    if (state.budgetCountry && state.budgetCountry !== 'all' && country !== state.budgetCountry) continue
     const undated = source.frequency === 'occasional' && !source.startDate
     const pension = pensionOutsideBudget(state, source)
     const item = undated || pension ? { ...source, isIncluded: false } : source
@@ -55,7 +59,7 @@ function monthlyBudget(state, month, cashFlow) {
       ...(item.annualGoalId ? { annualGoalId: item.annualGoalId } : {}),
       ...(item.commitmentId ? { commitmentId: item.commitmentId } : {}),
       ...(item.consortiumId ? { consortiumId: item.consortiumId } : {}),
-      id: item.id, month,
+      id: item.id, month, country,
       description: item.transferMatch || item.transferPending || item.transferDecision === 'own' ? `Tarifa: ${item.description || item.category.name}` : item.description || item.category.name,
       category: item.category.name, categoryId: item.category.id, type: item.type, amount,
       originalAmount: item.budgetAmount ?? item.amount, currency: item.currency,

@@ -168,7 +168,7 @@ test('gráficos: zero neutro, vermelho só material, ponte e categorias com Outr
 
 test('Panorama no grupo Entender; PDF só pelo botão e bloqueado com valores ocultos', () => {
   const understand = groupedNavigation().find(group => group.title === 'Entender')
-  assert.deepEqual(understand.items.map(item => item.href), ['/', '/panorama'])
+  assert.deepEqual(understand.items.map(item => item.href), ['/', '/panorama', '/conteudos'])
   const calls = []
   const view = { print: () => calls.push('print') }
   const previous = { hidden: state.valuesHidden, report: reportView.report }
