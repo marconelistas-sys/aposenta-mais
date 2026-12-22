@@ -1,5 +1,6 @@
 import { budgetCountryField, budgetCountryState } from '../../shared/budget-country.js'
-import { renderBudgetCountry } from './budget-country.js'
+import { renderBudgetCountry, renderBudgetCountrySettings } from './budget-country.js'
+import { renderBudgetPlannedBalance } from './budget-planned-balance.js'
 import { isCreditCardPayment, ignoresCreditCardPayment } from '../../domain/credit-card-payments.js'
 import { renderStatementAccountReview, renderStatementInvestmentReview } from '../../shared/statement-investment-review.js'
 import { transactionDateLabel } from '../../shared/transaction-date.js'
@@ -798,7 +799,7 @@ export function updateBudgetEntryResults(root) {
 export function renderBudgetEntries(statementReview = null) {
   const result = budgetEntriesResult()
   const options = (values, selected) => Object.entries(values).map(([value, label]) => `<option value="${value}" ${selected === value ? 'selected' : ''}>${label}</option>`).join('')
-  return `<section class="page-heading page-heading--inner budget-heading"><div><p class="eyebrow">ORÇAMENTO</p><h1>Orçamento mensal</h1><p>Cadastre o previsto e confira o realizado no mês selecionado. A análise do ano fica no Panorama.</p><p class="budget-heading-links"><a href="/panorama?aba=gastos" data-route>Ver análise no Panorama ${icon('arrowRight', 16)}</a> <a href="/fluxo-caixa?aba=anual" data-route>Ver impacto no patrimônio ${icon('arrowRight', 16)}</a></p></div><div class="budget-page-actions"><button class="button button--primary" type="button" data-new-cash-item ${state.cashFlow.items.length >= cashFlowItemLimit ? 'disabled' : ''}>${icon('plus', 18)} Adicionar lançamento</button><button class="button button--secondary" type="button" data-new-expense-category>${icon('plus', 18)} Nova categoria de despesa</button><button class="button button--secondary" type="button" data-open-budget-import>${icon('document', 18)} Importar extrato</button><button class="button button--secondary" type="button" data-open-budget-transfers>${icon('transfer', 18)} Transferências</button>${state.cashFlow.items.length >= cashFlowItemLimit ? '<p class="budget-capacity">Limite de 10.000 registros atingido. Edite os registros existentes ou exclua os desnecessários.</p>' : ''}</div></section>
+  return `<section class="page-heading page-heading--inner budget-heading"><div><p class="eyebrow">ORÇAMENTO</p><h1>Orçamento mensal</h1><p>Planeje receitas e despesas, antecipe a sobra do mês e confira o realizado. A análise do ano fica no Panorama.</p><p class="budget-heading-links"><a href="/panorama?aba=gastos" data-route>Ver análise no Panorama ${icon('arrowRight', 16)}</a> <a href="/fluxo-caixa?aba=anual" data-route>Ver impacto no patrimônio ${icon('arrowRight', 16)}</a></p></div><div class="budget-page-actions"><button class="button button--primary" type="button" data-new-cash-item ${state.cashFlow.items.length >= cashFlowItemLimit ? 'disabled' : ''}>${icon('plus', 18)} Adicionar lançamento</button><button class="button button--secondary" type="button" data-new-expense-category>${icon('plus', 18)} Nova categoria de despesa</button><button class="button button--secondary" type="button" data-open-budget-import>${icon('document', 18)} Importar extrato</button><button class="button button--secondary" type="button" data-open-budget-transfers>${icon('transfer', 18)} Transferências</button>${state.cashFlow.items.length >= cashFlowItemLimit ? '<p class="budget-capacity">Limite de 10.000 registros atingido. Edite os registros existentes ou exclua os desnecessários.</p>' : ''}</div></section>
     ${renderMonthNavigation(state.cashFlow.referenceMonth, { label: 'Mês do orçamento' })}
     ${renderBudgetCountry(state)}
 
@@ -806,6 +807,7 @@ export function renderBudgetEntries(statementReview = null) {
       // Budget is the screen to enter and check values; the analysis of the
       // year lives in the Panorama (docs/product/conferir-mes.md).
       { key: 'resumo', label: 'Conferir o mês', html: renderMonthCheck(budgetCountryState(state)) },
+      { key: 'saldo', label: 'Saldo planejado', html: renderBudgetPlannedBalance(budgetCountryState(state)) },
       { key: 'categorias', label: 'Categorias', html: renderBudgetCategories(budgetCountryState(state)) },
       { key: 'lancamentos', label: 'Lançamentos', html: `<section class="panel budget-workspace" aria-labelledby="cash-items-title">
       <form class="budget-filters" data-budget-filters role="search" aria-label="Filtrar lançamentos">
@@ -823,6 +825,7 @@ export function renderBudgetEntries(statementReview = null) {
 ` },
       { key: 'visao', label: 'Ano do orçamento', html: renderBudgetOverview(budgetCountryState(state)) }
     ], { label: 'Visões do orçamento' })}
+    ${renderBudgetCountrySettings(state)}
     <details class="panel disclosure"><summary>Como a previdência entra no orçamento</summary><label class="form-field"><span>Pagamento da previdência</span><select data-budget-pension-mode ${state.valuesHidden ? 'disabled' : ''}><option value="external" ${state.plan.finappMethod?.pensionMode !== 'cash-funded' ? 'selected' : ''}>Desconto em folha ou aporte externo</option><option value="cash-funded" ${state.plan.finappMethod?.pensionMode === 'cash-funded' ? 'selected' : ''}>Pagamento com o orçamento</option></select></label><p>Use desconto em folha quando a receita cadastrada já é o salário líquido. Esses aportes ficam fora das despesas, categorias, gráficos e saldo do orçamento. O cadastro permanece disponível para edição e acompanhamento previdenciário. Esta configuração também vale para as projeções.</p></details>
     <details class="panel disclosure" data-budget-tool="transferencias" ${typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('aba') === 'transferencias' ? 'open' : ''}><summary>Transferências entre contas próprias ou do casal</summary>${renderOwnTransfers(state)}</details>
     <details class="panel disclosure" data-budget-tool="importar" ${typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('aba') === 'importar' ? 'open' : ''}><summary>Importar e exportar lançamentos</summary>${budgetImportTools()}</details>

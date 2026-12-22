@@ -150,13 +150,13 @@ try {
   await expenseCategoryDialog.getByRole('button', { name: 'Cancelar', exact: true }).click()
   // 12 planned income + 12 planned expenses + 4 actual (Jun, Jul, Aug expenses; Aug income) + 12 balance markers.
   assert.equal(await page.locator('[data-budget-bar]').count(), 40)
-  // One month navigator drives all four budget views, including year boundaries.
+  // One month navigator drives all budget views, including year boundaries.
   const referenceMonth = page.locator('#budget-reference-month')
   const nextMonth = page.getByRole('button', { name: 'Próximo mês', exact: true })
   const previousMonth = page.getByRole('button', { name: 'Mês anterior', exact: true })
   assert.equal(await page.locator('[data-cash-flow-month]').count(), 1)
   assert.ok(await referenceMonth.evaluate(input => input.getBoundingClientRect().height >= 44))
-  for (const tab of ['visao', 'categorias', 'lancamentos', 'resumo']) {
+  for (const tab of ['visao', 'categorias', 'lancamentos', 'resumo', 'saldo']) {
     await page.locator(`[data-page-tab="orcamento:${tab}"]`).click()
     assert.equal(await nextMonth.isVisible(), true)
     await nextMonth.click()
@@ -513,7 +513,7 @@ try {
   assert.equal(await page.locator('[data-page-tab="orcamento:resumo"]').getAttribute('aria-selected'), 'true')
   assert.equal(await page.locator('[data-month-check]').count(), 1)
   assert.equal(await page.locator('.cash-month-summary, .month-tracking').count(), 0)
-  assert.deepEqual(await page.locator('[data-page-tab^="orcamento:"]').evaluateAll(nodes => nodes.map(node => node.textContent)), ['Conferir o mês', 'Categorias', 'Lançamentos', 'Ano do orçamento'])
+  assert.deepEqual(await page.locator('[data-page-tab^="orcamento:"]').evaluateAll(nodes => nodes.map(node => node.textContent)), ['Conferir o mês', 'Saldo planejado', 'Categorias', 'Lançamentos', 'Ano do orçamento'])
   assert.equal(await page.locator('.budget-month-pressure').count(), 0)
   assert.equal(await page.locator('.budget-heading-links a[href="/panorama?aba=gastos"]').count(), 1)
   assert.equal(await page.locator('[data-budget-analysis-link]').count(), 0)
@@ -526,7 +526,7 @@ try {
     await page.setViewportSize({ width, height: 950 })
     const answerPosition = await page.locator('#month-check-title').boundingBox()
     const monthPosition = await monthlySelector.boundingBox()
-    assert.ok(answerPosition.y - monthPosition.y - monthPosition.height < 320, `Month answer too far from month selector at ${width}px`)
+    assert.ok(answerPosition.y - monthPosition.y - monthPosition.height < 320, `Month answer too far from month selector at ${width}px: ${answerPosition.y - monthPosition.y - monthPosition.height}px`)
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `Month check overflow at ${width}px`)
     assert.match(await check.locator('[data-month-check-table]').innerText(), /Receitas[\s\S]*Despesas[\s\S]*Sobra/)
     await page.screenshot({ path: `/tmp/fin2-unified-budget-${width}.png`, fullPage: true })

@@ -7,6 +7,7 @@ import { cashFlowChartView } from '../src/shared/cash-flow-line-chart.js'
 import { finappViability } from '../src/domain/finapp-viability.js'
 import { annualRowsInPriceBasis } from '../src/domain/inflation-display.js'
 import { privateProjectedCurrency } from '../src/shared/formatters.js'
+import { projectionComposition } from '../src/domain/projection-composition.js'
 
 function projectionFixture() {
   const year = new Date().getUTCFullYear()
@@ -26,7 +27,7 @@ function withProjection(run) {
   try {
     Object.assign(state, projectionFixture())
     Object.assign(timelineView, { period: 'target', selectedYear: null })
-    Object.assign(cashFlowChartView, { basis: 'real', flow: 'budget', selectedYear: null })
+    Object.assign(cashFlowChartView, { basis: 'real', flow: 'budget', selectedYear: null, composition: 'origin' })
     run()
   } finally {
     Object.assign(state, previous)
@@ -89,4 +90,37 @@ test('premissas concentra controles e filtro de imóveis, privacidade remove gr�
   const annual = renderCashFlowTimeline({ part: 'annual' })
   assert.doesNotMatch(annual, /<svg|data-chart-detail-template|data-chart-detail-panel|Salário previsto|Moradia prevista|Reserva disponível|Previdência restrita/)
   assert.doesNotMatch(renderCashFlowTimeline({ part: 'premises' }), /data-property-solvency/)
+}))
+
+test('barras da projeção: de onde vem e onde está fecham com o patrimônio de cada ano e trocam pelo seletor', () => withProjection(() => {
+  const before = structuredClone(state)
+  const annual = finappViability(state, undefined, new Date(), { includeBreakdown: true })
+  const keysOf = result => result.segments.map(segment => segment.key)
+  for (const basis of ['real', 'nominal']) {
+    const display = annualRowsInPriceBasis(annual.rows, { basis, annualInflation: state.plan.annualInflation, baseYear: new Date().getUTCFullYear() })
+    for (const kind of ['origin', 'allocation']) {
+      const result = projectionComposition(kind, annual.rows, display)
+      assert.ok(result, `${kind} ${basis}`)
+      result.rows.forEach(row => assert.ok(Math.abs(keysOf(result).reduce((sum, key) => sum + row[key], 0) - row.financialAssets) < 1e-6 * Math.max(1, Math.abs(row.financialAssets)), `${kind} ${basis} ${row.year}`))
+    }
+  }
+  const origin = renderCashFlowTimeline({ part: 'annual' })
+  assert.match(origin, /data-projection-composition="origin" aria-pressed="true">De onde vem/)
+  assert.match(origin, /data-projection-composition="allocation" aria-pressed="false">Onde está/)
+  assert.match(origin, /data-chart-stack="originOpening"/)
+  assert.match(origin, /data-chart-stack="originReturns"/)
+  assert.match(origin, /Barras empilhadas e linhas\. Em \d{4}, patrimônio financeiro/)
+  assert.match(origin, /Exibir Patrimônio financeiro/)
+  assert.match(origin, /Exibir Liquidez disponível/)
+  cashFlowChartView.composition = 'allocation'
+  const allocation = renderCashFlowTimeline({ part: 'annual' })
+  assert.match(allocation, /data-projection-composition="allocation" aria-pressed="true"/)
+  assert.match(allocation, /data-chart-stack="allocOther"/)
+  assert.doesNotMatch(allocation, /data-chart-stack="origin/)
+  assert.match(allocation, /fica no caixa do planejamento/)
+  state.valuesHidden = true
+  const hidden = renderCashFlowTimeline({ part: 'annual' })
+  assert.doesNotMatch(hidden, /data-chart-stack|data-projection-composition=|<svg/)
+  state.valuesHidden = false
+  assert.deepEqual(state, before)
 }))

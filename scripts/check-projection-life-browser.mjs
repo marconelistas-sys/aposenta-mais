@@ -77,6 +77,27 @@ try {
   assert.match(await selected().innerText(), /Rendimento nominal implícito/)
   await page.locator('[data-cash-flow-price-basis]').selectOption('real')
   await chart.locator('[data-chart-snapshot="2"]:not([hidden])').waitFor()
+  // Barras empilhadas: a pilha de cada ano fecha com o patrimônio financeiro; o seletor troca a leitura e preserva o ano.
+  const stackTotals = () => chart.evaluate(node => [...node.querySelectorAll('[data-chart-snapshot]')].map(snapshot => {
+    const amount = text => Number(text.replace(/[^\d,-]/g, '').replace(',', '.'))
+    const parts = [...snapshot.querySelectorAll('[data-chart-readout-series]')].map(item => ({ label: item.querySelector('dt').textContent.trim(), value: amount(item.querySelector('dd').childNodes[0].textContent) }))
+    const total = parts.find(part => part.label === 'Patrimônio financeiro').value
+    return { total, stack: parts.filter(part => !['Patrimônio financeiro', 'Liquidez disponível'].includes(part.label)).reduce((sum, part) => sum + part.value, 0) }
+  }))
+  for (const row of await stackTotals()) assert.equal(row.stack, row.total, `origem fecha: ${JSON.stringify(row)}`)
+  assert.equal(await page.locator('[data-projection-composition="origin"]').getAttribute('aria-pressed'), 'true')
+  assert.ok(await chart.locator('[data-chart-stack="originOpening"] rect').count() > 0)
+  assert.equal(await chart.locator('.planning-chart-legend__stack button').count(), 0, 'partes da pilha não filtram')
+  await page.locator('[data-projection-composition="allocation"]').click()
+  await page.locator('[data-projection-composition="allocation"][aria-pressed="true"]').waitFor()
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset.projectionComposition), 'allocation', 'foco volta ao seletor')
+  assert.equal(await chart.getAttribute('data-chart-selected-index'), '2', 'trocar a leitura preserva o ano')
+  assert.equal(await chart.locator('[data-chart-stack^="origin"]').count(), 0)
+  assert.ok(await chart.locator('[data-chart-stack^="alloc"] rect').count() > 0)
+  for (const row of await stackTotals()) assert.equal(row.stack, row.total, `alocação fecha: ${JSON.stringify(row)}`)
+  await chart.screenshot({ path: join(output, 'projecao-onde-esta-1440.png') })
+  await page.locator('[data-projection-composition="origin"]').click()
+  await page.locator('[data-projection-composition="origin"][aria-pressed="true"]').waitFor()
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 1000 })
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `sem estouro da página em ${width}px`)

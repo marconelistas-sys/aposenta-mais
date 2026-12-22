@@ -6,8 +6,9 @@ import { sanitizeCashFlow, sanitizeCashFlowItem } from '../src/app/state-storage
 import { sanitizeLedger } from '../src/domain/accounts.js'
 import { budgetItemCountry } from '../src/domain/budget-country.js'
 import { mergeStatementItem } from '../src/domain/statement-batch.js'
-import { renderBudgetCountry } from '../src/features/cash-flow/budget-country.js'
-import { budgetCountryView } from '../src/shared/budget-country.js'
+import { renderBudgetCountry, renderBudgetCountrySettings } from '../src/features/cash-flow/budget-country.js'
+import { renderBudgetPlannedBalance } from '../src/features/cash-flow/budget-planned-balance.js'
+import { budgetCountryView, budgetCountryState } from '../src/shared/budget-country.js'
 import { defaultCashFlow } from '../src/data/mock-cash-flow.js'
 const item = (id, amount, country, patch = {}) => ({ id, amount, country, description: id, type: 'expense', categoryId: 'groceries', currency: 'BRL', frequency: 'monthly', recordKind: 'planned', ...patch })
 const fixture = () => ({ currency: 'BRL', valuesHidden: false, customCategories: [], exchangeRates: { rates: { EUR: 1, BRL: 5, CHF: 1, USD: 1 } }, plan: { finappMethod: { pensionMode: 'external' } }, cashFlow: { ...defaultCashFlow, referenceMonth: '2026-08', annualGoals: [], commitments: [], consortia: [], ledger: { accounts: [{ id: 'ch', country: 'CH', name: 'Conta suíça em reais', currency: 'BRL', openingDate: '2026-01-01', openingBalance: 0 }], movements: [{ id: 'purchase', budgetCategoryId: 'groceries', accountId: 'ch', type: 'expense', amount: 200, date: '2026-08-02' }] }, items: [item('br-income', 5000, 'BR', { type: 'income', categoryId: 'salary' }), item('br-food', 2000, 'BR'), item('ch-income', 2000, 'CH', { type: 'income', categoryId: 'salary', currency: 'CHF' }), item('ch-food', 6000, 'CH'), item('annual', 1200, 'CH', { frequency: 'annual' }), item('unknown', 300), item('ledger:purchase', 200, 'BR', { recordKind: 'actual', frequency: 'occasional', startDate: '2026-08-02' })] } })
@@ -39,12 +40,12 @@ test('country persists through storage and reimport, ledger country overrides it
 test('country savings distinguishes deficits, incomplete plans and privacy', () => {
  const state = fixture()
  budgetCountryView.selected = 'BR'
- assert.match(renderBudgetCountry(state), /3\.000,00/)
- assert.doesNotMatch(renderBudgetCountry({ ...state, valuesHidden: true }), /3\.000,00|5\.000,00/)
+ assert.match(renderBudgetPlannedBalance(budgetCountryState(state)), /3\.000,00/)
+ assert.doesNotMatch(renderBudgetPlannedBalance(budgetCountryState({ ...state, valuesHidden: true })), /3\.000,00|5\.000,00/)
  state.cashFlow.items[0].amount = 1000
- assert.match(renderBudgetCountry(state), /Déficit previsto/)
+ assert.match(renderBudgetPlannedBalance(budgetCountryState(state)), /Falta prevista/)
  state.cashFlow.items = state.cashFlow.items.filter(row => row.id !== 'br-income')
- assert.match(renderBudgetCountry(state), /Planejamento incompleto/)
+ assert.match(renderBudgetPlannedBalance(budgetCountryState(state)), /Planejamento incompleto/)
  budgetCountryView.selected = 'all'
 })
 test('expense matching never crosses country boundaries', () => {
@@ -63,7 +64,9 @@ test('imported account assignment persists and overrides items without guessing 
  state.cashFlow = restored
  assert.equal(budgetItemCountry(restored.items.find(row => row.id === 'imported'), state), 'CH')
  assert.equal(buildMonthlyBudget({ ...state, budgetCountry: 'CH' }).actual.expenses, 290)
- assert.match(renderBudgetCountry(state), /Definir país das contas importadas/)
+ assert.match(renderBudgetCountrySettings(state), /Definir país das contas importadas/)
+ assert.match(renderBudgetCountry(state), /data-budget-country/)
+ assert.doesNotMatch(renderBudgetCountry(state), /Definir país das contas importadas/)
  delete state.cashFlow.statementAccountCountries['Swiss account']
  assert.equal(budgetItemCountry(restored.items.find(row => row.id === 'imported'), state), 'BR')
 })

@@ -11,7 +11,7 @@ import { fixedIncomeChartNote, fixedIncomeCount, indexationRuleText } from './in
 import { inflationRateLabel, nominalBasisSentence, nominalIndexExplanation } from './market-indicators.js'
 
 // View preference only. It never changes saved amounts or real risk assumptions.
-export const cashFlowChartView = { basis: 'real', selectedYear: null, wealth: 'essential', flow: 'budget' }
+export const cashFlowChartView = { basis: 'real', selectedYear: null, wealth: 'essential', flow: 'budget', composition: 'origin' }
 
 export function renderCashFlowLineChart({ rows, plan, cashFlow, currency, hidden = false, title, markers = [], selectedYear, wealthTargetAge = plan.targetAge, baseYear = new Date().getUTCFullYear() }) {
   if (hidden) return '<p>Valores ocultos. Gráfico e composição ocultos.</p>'

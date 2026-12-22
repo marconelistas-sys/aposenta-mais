@@ -16,6 +16,7 @@ import { reconcileOwnTransfers } from './domain/own-transfers.js'
 import { saveOwnTransferSettings, mergeNonFinancialAssets, markNonFinancialAssetsDistinct } from './app/state.js'
 import { bindBudgetOverviewInteractions, budgetOverviewView, revealSelectedBudgetPeriod } from './features/cash-flow/budget-overview.js'
 import { bindBudgetCategoriesInteractions, budgetCategoriesView } from './features/cash-flow/budget-categories.js'
+import { bindBudgetPlannedBalanceInteractions } from './features/cash-flow/budget-planned-balance.js'
 import { bindBudgetYearToDateInteractions } from './features/cash-flow/budget-year-to-date.js'
 import { reviewStatementBatch, statementBatchLimit } from './domain/statement-batch.js'
 import { suggestStatementInvestment, newInvestmentTarget } from './domain/statement-investment-movements.js'
@@ -202,6 +203,7 @@ function switchSessionPlan() {
   cashFlowChartView.basis = 'real'
   cashFlowChartView.wealth = 'essential'
   cashFlowChartView.flow = 'budget'
+  cashFlowChartView.composition = 'origin'
   timelineView.selectedYear = null
   cancelRisk(true)
   cancelGoals(true)
@@ -969,7 +971,9 @@ document.addEventListener('click', async (event) => {
   if (reviewMonth) {
     const kind = reviewMonth.dataset.reviewMonthRecords
     if (!['actual', 'planned'].includes(kind)) return
+    const country = budgetCountryView.selected
     resetBudgetEntriesView()
+    if (reviewMonth.dataset.keepBudgetCountry !== undefined) budgetCountryView.selected = country
     budgetEntriesView.recordKind = kind
     await navigate('/orcamento?aba=lancamentos')
     app.querySelector('[data-budget-filters] [name="recordKind"]')?.focus({ preventScroll: true })
@@ -1678,6 +1682,17 @@ document.addEventListener('click', async (event) => {
     return
   }
 
+  // Projeção patrimonial: barras por origem ou por classe, mantendo o ano escolhido.
+  const compositionButton = event.target.closest('[data-projection-composition]')
+  if (compositionButton) {
+    const selectedYear = compositionButton.closest('[data-cash-flow-line-view]')?.querySelector('[data-cash-flow-year]')?.selectedOptions[0]?.textContent.match(/^\d{4}/)?.[0]
+    if (selectedYear) { timelineView.selectedYear = selectedYear; cashFlowChartView.selectedYear = selectedYear }
+    cashFlowChartView.composition = compositionButton.dataset.projectionComposition === 'allocation' ? 'allocation' : 'origin'
+    render()
+    app.querySelector(`[data-projection-composition="${cashFlowChartView.composition}"]`)?.focus({ preventScroll: true })
+    return
+  }
+
   const allocationDimension = event.target.closest('[data-allocation-dimension]')
   if (allocationDimension) {
     allocationView.dimension = allocationDimension.dataset.allocationDimension
@@ -2023,7 +2038,10 @@ document.addEventListener('change', async (event) => {
     updateCashFlow({ statementAccountCountries: mapping })
     render()
     const control = [...app.querySelectorAll('[data-statement-account-country]')].find(node => node.dataset.statementAccountCountry === account)
-    if (control) { control.closest('details').open = true; control.focus({ preventScroll: true }) }
+    if (control) {
+      for (let details = control.closest('details'); details; details = details.parentElement?.closest('details')) details.open = true
+      control.focus({ preventScroll: true })
+    }
     return
   }
   if (event.target.matches('[data-budget-country]')) {
@@ -2990,6 +3008,7 @@ bindMonthlyHints(document)
 bindPageTabs(app)
 bindBudgetOverviewInteractions(app, () => window.location.pathname === '/orcamento' ? budgetCountryState(state) : state, updateBudgetReferenceMonth)
 bindBudgetCategoriesInteractions(app, () => window.location.pathname === '/orcamento' ? budgetCountryState(state) : state)
+bindBudgetPlannedBalanceInteractions(app, () => budgetCountryState(state))
 bindBudgetYearToDateInteractions(app, () => window.location.pathname === '/orcamento' ? budgetCountryState(state) : state)
 document.addEventListener('input', event => {
   const group = event.target.closest?.('[data-target-dimension]')
