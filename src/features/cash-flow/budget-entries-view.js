@@ -2,6 +2,7 @@ import { budgetCountryView } from '../../shared/budget-country.js'
 import { resetBudgetOverview } from './budget-overview.js'
 import { resetBudgetCategories } from './budget-categories.js'
 import { resetBudgetYearToDate } from './budget-year-to-date.js'
+import { resetBudgetPlannedBalance } from './budget-planned-balance.js'
 import { budgetOwnerView, filterByHouseholdOwner } from '../../shared/household-owner.js'
 
 export const budgetEntriesView = { search: '', period: 'active', type: 'all', recordKind: 'all' }
@@ -9,6 +10,7 @@ export function resetBudgetEntriesView() {
   resetBudgetOverview()
   resetBudgetCategories()
   resetBudgetYearToDate()
+  resetBudgetPlannedBalance()
   Object.assign(budgetEntriesView, { search: '', period: 'active', type: 'all', recordKind: 'all' })
   budgetOwnerView.selected = 'all'
   budgetCountryView.selected = 'all'

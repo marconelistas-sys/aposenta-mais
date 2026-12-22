@@ -19,6 +19,7 @@
     "db:migrate:supabase": "node --env-file-if-exists=.env scripts/migrate-supabase.mjs",
     "test:statement-browser": "node scripts/check-statement-browser.mjs",
     "test:budget-browser": "node scripts/check-budget-overview-browser.mjs",
+    "test:budget-planned-balance-browser": "node scripts/check-budget-planned-balance-browser.mjs",
     "test:loading-browser": "node scripts/check-request-progress-browser.mjs",
     "test:investment-statement-browser": "node scripts/check-investment-statement-browser.mjs",
     "test:bb-browser": "node scripts/check-bb-browser.mjs",

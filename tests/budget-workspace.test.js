@@ -177,7 +177,7 @@ test('resumo sem planejamento não anuncia equilíbrio e projeção não repete 
   assert.match(budget, /Agosto está vazio\./)
   assert.doesNotMatch(budget, /equilibrado|Sobraram/)
   assert.equal((budget.match(/data-month-check /g) || []).length, 1)
-  assert.equal((budget.match(/data-page-tab="orcamento:/g) || []).length, 4)
+  assert.equal((budget.match(/data-page-tab="orcamento:/g) || []).length, 5)
   const projection = renderCashFlow()
   assert.doesNotMatch(projection, /data-month-check|cash-month-summary|month-tracking|data-cash-summary-actual/)
   assert.match(projection, /Projeção patrimonial/)

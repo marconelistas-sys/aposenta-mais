@@ -16,6 +16,7 @@ import { reconcileOwnTransfers } from './domain/own-transfers.js'
 import { saveOwnTransferSettings, mergeNonFinancialAssets, markNonFinancialAssetsDistinct } from './app/state.js'
 import { bindBudgetOverviewInteractions, budgetOverviewView, revealSelectedBudgetPeriod } from './features/cash-flow/budget-overview.js'
 import { bindBudgetCategoriesInteractions, budgetCategoriesView } from './features/cash-flow/budget-categories.js'
+import { bindBudgetPlannedBalanceInteractions } from './features/cash-flow/budget-planned-balance.js'
 import { bindBudgetYearToDateInteractions } from './features/cash-flow/budget-year-to-date.js'
 import { reviewStatementBatch, statementBatchLimit } from './domain/statement-batch.js'
 import { suggestStatementInvestment, newInvestmentTarget } from './domain/statement-investment-movements.js'
@@ -970,7 +971,9 @@ document.addEventListener('click', async (event) => {
   if (reviewMonth) {
     const kind = reviewMonth.dataset.reviewMonthRecords
     if (!['actual', 'planned'].includes(kind)) return
+    const country = budgetCountryView.selected
     resetBudgetEntriesView()
+    if (reviewMonth.dataset.keepBudgetCountry !== undefined) budgetCountryView.selected = country
     budgetEntriesView.recordKind = kind
     await navigate('/orcamento?aba=lancamentos')
     app.querySelector('[data-budget-filters] [name="recordKind"]')?.focus({ preventScroll: true })
@@ -2035,7 +2038,10 @@ document.addEventListener('change', async (event) => {
     updateCashFlow({ statementAccountCountries: mapping })
     render()
     const control = [...app.querySelectorAll('[data-statement-account-country]')].find(node => node.dataset.statementAccountCountry === account)
-    if (control) { control.closest('details').open = true; control.focus({ preventScroll: true }) }
+    if (control) {
+      for (let details = control.closest('details'); details; details = details.parentElement?.closest('details')) details.open = true
+      control.focus({ preventScroll: true })
+    }
     return
   }
   if (event.target.matches('[data-budget-country]')) {
@@ -3002,6 +3008,7 @@ bindMonthlyHints(document)
 bindPageTabs(app)
 bindBudgetOverviewInteractions(app, () => window.location.pathname === '/orcamento' ? budgetCountryState(state) : state, updateBudgetReferenceMonth)
 bindBudgetCategoriesInteractions(app, () => window.location.pathname === '/orcamento' ? budgetCountryState(state) : state)
+bindBudgetPlannedBalanceInteractions(app, () => budgetCountryState(state))
 bindBudgetYearToDateInteractions(app, () => window.location.pathname === '/orcamento' ? budgetCountryState(state) : state)
 document.addEventListener('input', event => {
   const group = event.target.closest?.('[data-target-dimension]')
