@@ -46,6 +46,13 @@ test('cada unidade de Text e o template com a palavra da unidade', () => {
   assert.equal(text('Câmbio de {date}.', { date: { value: null, unit: 'date' } }), 'Câmbio de data não informada.')
   assert.equal(plain(text('{delta} em valor', { delta: { value: 6510, unit: 'currency', currency: 'CHF', signed: true } })), '+CHF 6.510 em valor')
   assert.equal(text('{gap} entre ativos', { gap: { value: 0.2796, unit: 'pp' } }), '28 p.p. entre ativos')
+  // Índice Pulso: points with one decimal, half up and zeros kept; ratios with two.
+  assert.equal(text('{points} de 20', { points: { value: 19.4872, unit: 'points' } }), '19,5 de 20')
+  assert.equal(text('{points} de 20', { points: { value: 20, unit: 'points' } }), '20,0 de 20')
+  assert.equal(text('{points} de 100', { points: { value: 74.25, unit: 'points' } }), '74,3 de 100')
+  assert.equal(text('relação {ratio}', { ratio: { value: 15.2 / 12, unit: 'ratio' } }), 'relação 1,27')
+  assert.equal(text('relação {ratio}', { ratio: { value: 1.3, unit: 'ratio' } }), 'relação 1,30')
+  assert.equal(text('{points}', { points: { value: null, unit: 'points' } }), 'indisponível')
   assert.equal(text('Sem parâmetros.', {}), 'Sem parâmetros.')
   assert.equal(formatReportText(null), '')
   assert.equal(formatReportValue({ value: 'Lazer', unit: 'text' }), 'Lazer')

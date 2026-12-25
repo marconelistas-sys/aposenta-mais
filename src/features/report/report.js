@@ -21,9 +21,10 @@ function snapshot() {
   return { plan: state.plan, cashFlow: state.cashFlow, customCategories: state.customCategories, currency: state.currency, exchangeRates: state.exchangeRates, valuesHidden: state.valuesHidden, isDemo: state.isDemo }
 }
 
-// Inputs of the report: the projection inputs plus the wealth history and the day.
+// Inputs of the report: the projection inputs plus the wealth history, the
+// Índice Pulso references and the day.
 export function reportRevision(today = new Date()) {
-  return JSON.stringify([riskRevision(), state.plan.wealthHistory || [], state.isDemo, today.toISOString().slice(0, 10)])
+  return JSON.stringify([riskRevision(), state.plan.wealthHistory || [], state.plan.pulseReferences || null, state.isDemo, today.toISOString().slice(0, 10)])
 }
 
 export function cancelReport(clear = false) {

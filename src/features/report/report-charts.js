@@ -88,8 +88,9 @@ function rowChart({ className = '', caption, head, rows, srHead, srRows }) {
   return visual + table
 }
 
-function chartRow({ tone, name, detail = '', track, value, note = '', status = '', className = '' }) {
-  return `<li class="report-rowchart__row report-rowchart__row--${tone}${className ? ` ${className}` : ''}"><span class="report-rowchart__name">${name}${detail ? `<span class="report-rowchart__detail">${detail}</span>` : ''}</span><span class="report-rowchart__track">${track}</span><span class="report-rowchart__value report-num--${tone}">${value}${note ? `<span class="report-rowchart__note">${note}</span>` : ''}</span><span class="report-rowchart__status">${status}</span></li>`
+// `after`: a full-width line under the row (the reading sentence of the Pulso).
+function chartRow({ tone, name, detail = '', track, value, note = '', status = '', className = '', after = '' }) {
+  return `<li class="report-rowchart__row report-rowchart__row--${tone}${className ? ` ${className}` : ''}"><span class="report-rowchart__name">${name}${detail ? `<span class="report-rowchart__detail">${detail}</span>` : ''}</span><span class="report-rowchart__track">${track}</span><span class="report-rowchart__value report-num--${tone}">${value}${note ? `<span class="report-rowchart__note">${note}</span>` : ''}</span><span class="report-rowchart__status">${status}</span>${after ? `<span class="report-rowchart__after">${after}</span>` : ''}</li>`
 }
 
 // Text effect with arrow and sign words, for rows that are not a state badge.
@@ -143,6 +144,44 @@ export function divergingRows({ rows, currency, caption }) {
     srRows: moved.map(row => [escapeHtml(row.category), money(row.plannedToDate), money(row.actual), `${money(row.delta, { signed: true })}${percentOf(row) ? ` (${escapeHtml(percentOf(row))})` : ''}`, escapeHtml(divergingStatus[toneOf(row)][1])])
   })
   return table + onPlanNote
+}
+
+// ── Índice Pulso: five scores on one 0–20 scale ─────────────────────────
+// Question: which component holds the total back? Every row has the same
+// scale, so the bars compare directly; the bar is the points, never money.
+// A component without data keeps a dashed empty track and "—": it is neither
+// 0 nor 20. Bars are brand-coloured; below the weak mark (spec: 40% of 20)
+// they turn amber, and the word is always written next to them. Rows arrive
+// with their texts already formatted (HTML-safe) by the view.
+export const pulseRowMax = 20
+export function pulseRows({ rows, caption }) {
+  if (!rows.length) return emptyState('Sem indicadores do Pulso para mostrar.')
+  const visual = rows.map(row => {
+    // Not applicable (P in retirement): no track at all, so it never reads as zero.
+    const track = row.available
+      ? `<span class="report-pulse-track"></span><span class="report-bar report-bar--${row.weak ? 'warning' : 'brand'}" style="width:${pct(clamp(row.points, 0, pulseRowMax) / pulseRowMax * 100)}"></span>`
+      : row.notApplicable ? '' : '<span class="report-pulse-track report-pulse-track--empty"></span>'
+    return chartRow({
+      tone: 'neutral',
+      className: `report-rowchart__row--pulse${row.available ? '' : row.notApplicable ? ' report-rowchart__row--not-applicable' : ' report-rowchart__row--unavailable'}`,
+      name: `<span class="report-pulse-letter">${escapeHtml(row.letter)}</span><span class="report-pulse-name">${escapeHtml(row.label)}</span>`,
+      detail: row.detail,
+      track,
+      value: row.available ? row.pointsText : '—',
+      note: row.available ? `de ${pulseRowMax}` : row.notApplicable ? 'não se aplica' : 'sem dados',
+      status: (row.badges || []).map(badge => statusBadge(...badge)).join(''),
+      after: row.sentence
+    })
+  })
+  const scale = '<span class="report-rowchart__scale"><span>0</span><span>10</span><span>20 pontos</span></span>'
+  return rowChart({
+    className: 'report-rowchart--pulse',
+    caption,
+    head: { track: scale, value: 'Pontos', status: 'Destaque' },
+    rows: visual,
+    srHead: ['Indicador', 'Valor medido', 'Referência', 'Pontos, de 0 a 20', 'Destaque', 'Leitura'],
+    srRows: rows.map(row => [escapeHtml(row.label), row.valueText, row.referenceText, row.available ? `${row.pointsText} de ${pulseRowMax}` : row.notApplicable ? 'Não se aplica' : 'Sem dados', (row.badges || []).length ? row.badges.map(badge => escapeHtml(badge[1])).join(', ') : '—', row.sentence])
+  })
 }
 
 // ── Annual quota: how much of each yearly budget is gone ────────────────

@@ -170,16 +170,24 @@ function shiftedRetirementState(state, years) {
   }
 }
 
-// Everything shared by the analysis, the levers and the combined scenario: one
-// engine run, the goals and one set of market paths.
-function goalsContext(state, today) {
-  const settings = goalRiskSettings(state)
-  const base = finappViability(state, state.plan.finappMethod, today)
+// Goals and legacy of an engine run, in the plan currency at the rates of the
+// annual evaluation. Deterministic and cheap: no market paths. Shared by the
+// goals analysis and the Índice Pulso solvency (goalsBalanceSheet).
+export function goalsBalanceInputs(state, base) {
   const years = base.rows.map(row => Number(row.year))
   const rates = finappExchangeRates(state, sanitizeFinappMethod(state.plan.finappMethod))
   const flows = planGoals(state, years, rates)
   const saved = sanitizeLegacyGoal(state.plan.legacyGoal)
   const legacy = saved ? { id: 'legacy:legacy', sourceId: 'legacy', source: 'legacy', name: 'Legado', currency: saved.currency, priority: saved.priority, explicitPriority: true, startYear: years.at(-1), endYear: years.at(-1), everyYears: 1, amounts: years.map(() => 0), total: convertCurrency(saved.amount, saved.currency, state.currency, rates) } : null
+  return { years, flows, legacy }
+}
+
+// Everything shared by the analysis, the levers and the combined scenario: one
+// engine run, the goals and one set of market paths.
+function goalsContext(state, today) {
+  const settings = goalRiskSettings(state)
+  const base = finappViability(state, state.plan.finappMethod, today)
+  const { years, flows, legacy } = goalsBalanceInputs(state, base)
   return {
     state, today, settings, base, years, flows, legacy, goals: legacy ? [...flows, legacy] : flows,
     paths: goalReturnPaths(state.plan, settings, base.rows.length),

@@ -93,6 +93,9 @@ export function formatReportValue(param) {
     case 'years': return Number.isFinite(value) ? decimal(Math.round(value), 0) : 'indisponível'
     case 'age': return Number.isFinite(value) ? decimal(Math.round(value), 0) : 'indisponível'
     case 'count': return Number.isFinite(value) ? decimal(Math.round(value), 0) : 'indisponível'
+    // Índice Pulso: points with one decimal ("15,3"), ratios with two ("1,27").
+    case 'points': return Number.isFinite(value) ? decimal(roundTo(value + 1e-9, 1), 1, true) : 'indisponível'
+    case 'ratio': return Number.isFinite(value) ? decimal(roundTo(value, 2), 2, true) : 'indisponível'
     case 'month': return value ? formatMonth(value) : 'mês não informado'
     case 'year': return Number.isFinite(Number(value)) && value !== null ? String(value) : 'ano não informado'
     case 'date': return formatReportDate(value)

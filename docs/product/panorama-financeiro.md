@@ -17,7 +17,7 @@ Rótulos: [fato] verificado no código; [suposição] decisão sem dado; [valida
 | Tema | Decisão | Motivo |
 |---|---|---|
 | Nome e rota | `/panorama`, rótulo "Panorama financeiro". `/relatorio` redireciona | Nome descreve o uso na tela; o PDF continua se chamando "Relatório financeiro" |
-| Forma | O relatório vira tela com 7 abas (`renderTabbedPanels`, `pageId` `panorama`, `?aba=`). Mesmo modelo, mesma renderização dos capítulos. Sumário de capítulos (TOC) sai | Zero matemática nova; abas já testadas em outras telas |
+| Forma | O relatório vira tela com 7 abas (8 desde 2026-12-22, com o Pulso) (`renderTabbedPanels`, `pageId` `panorama`, `?aba=`). Mesmo modelo, mesma renderização dos capítulos. Sumário de capítulos (TOC) sai | Zero matemática nova; abas já testadas em outras telas |
 | Impressão | Botão "Salvar relatório em PDF" em qualquer aba imprime o documento inteiro, na ordem atual. `@media print` mostra todos os painéis e esconde a barra de abas. **Só pelo botão** (2026-11-04): ele marca `<html data-report-printing>` e põe o `@page` A4 no `<head>` durante a impressão; Ctrl+P imprime a tela como está | O PDF não pode depender da aba aberta; o PDF é uma ação, não o jeito de ver o panorama |
 | Carregamento | Abas aparecem no estado `partial` (o modelo sem Monte Carlo). Só a aba Aposentadoria mostra "Calculando as faixas P10 a P90…" com o cenário base | O `partial` já traz todos os capítulos [fato: `report-worker.js`] |
 | Re-renderização | Ao chegar o `complete`, aba ativa, foco e rolagem se mantêm | O Monte Carlo termina até 2 min depois, com a pessoa já lendo outra aba |
@@ -55,12 +55,15 @@ Rota `/panorama`. Aba padrão `resumo`. Capítulos em blocos contíguos de `repo
 | # | Aba (rótulo) | `?aba=` | Capítulos |
 |---|---|---|---|
 | 1 | Resumo | `resumo` | Capa e parâmetros, 1 Sumário executivo |
-| 2 | Fluxo e gastos | `gastos` | 2 Fluxo de caixa e poupança, 3 Onde o gasto está alto |
-| 3 | Patrimônio | `patrimonio` | 4 Balanço patrimonial hoje, 5 Patrimônio por dimensão e evolução |
-| 4 | Carteira | `carteira` | 6 Sua carteira de verdade, 7 Carteira |
-| 5 | Reserva, dívidas e câmbio | `reserva` | 8 Liquidez e reserva, 9 Dívidas e compromissos, 10 Câmbio |
-| 6 | Aposentadoria | `aposentadoria` | 11 Quantas vezes o custo mensal você precisa ter, 12 Aposentadoria e objetivos |
-| 7 | Verificação e premissas | `premissas` | 13 Lista de verificação, 14 Premissas, dados e avisos |
+| 2 | Pulso | `pulso` | Pulso da saúde financeira (Índice Pulso). Só na tela, sem número de capítulo, fora do PDF |
+| 3 | Fluxo e gastos | `gastos` | 2 Fluxo de caixa e poupança, 3 Onde o gasto está alto |
+| 4 | Patrimônio | `patrimonio` | 4 Balanço patrimonial hoje, 5 Patrimônio por dimensão e evolução |
+| 5 | Carteira | `carteira` | 6 Sua carteira de verdade, 7 Carteira |
+| 6 | Reserva, dívidas e câmbio | `reserva` | 8 Liquidez e reserva, 9 Dívidas e compromissos, 10 Câmbio |
+| 7 | Aposentadoria | `aposentadoria` | 11 Quantas vezes o custo mensal você precisa ter, 12 Aposentadoria e objetivos |
+| 8 | Verificação e premissas | `premissas` | 13 Lista de verificação, 14 Premissas, dados e avisos |
+
+- **Desde 2026-12-22** o Panorama tem 8 abas. A aba Pulso (`docs/product/indice-pulso.md`) não entra em `reportChapters`: a numeração dos capítulos e o PDF (14 páginas no caso de teste) não mudam. A faixa do Pulso no PDF (H4) ainda não foi feita.
 
 - Os capítulos mantêm o número ("Capítulo 3"), igual ao PDF. **Desde 2026-11-16** o número vem da posição em `reportChapters` (`chapterNumber` em `report-view.js`; sumário = 1): textos como "detalhes no capítulo 14" se ajustam sozinhos quando um capítulo entra ou sai.
 - Capítulos 6 e 11: `docs/product/carteira-real-e-multiplo-aposentadoria.md`.
@@ -72,6 +75,7 @@ Rota `/panorama`. Aba padrão `resumo`. Capítulos em blocos contíguos de `repo
 | Aba | Ajustar em | Simular em |
 |---|---|---|
 | Resumo | Orçamento (`/orcamento?aba=resumo`), Carteira, Objetivos e confiança | Viabilidade do plano |
+| Pulso | Orçamento, Calendário e dívidas, Carteira, Patrimônio, Objetivos e confiança, Meu plano (referências do Pulso, `/plano#referencias-pulso`) | Viabilidade do plano |
 | Fluxo e gastos | Lançamentos (`/orcamento?aba=lancamentos`), Categorias do orçamento (`/orcamento?aba=categorias`), Extratos bancários | Projeção patrimonial (`/fluxo-caixa?aba=anual`) |
 | Patrimônio | Patrimônio, Carteira, Consórcios | Projeção patrimonial |
 | Carteira | Carteira (saldos, liquidez e alocação-alvo) | — |

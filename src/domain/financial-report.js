@@ -43,6 +43,7 @@ import { portfolioBalanceHistory } from './portfolio-balance-history.js'
 import { activeMarketAssumptions } from './market-assumptions.js'
 import { portfolioReality, portfolioRealitySettings } from './portfolio-reality.js'
 import { retirementMultiple, retirementMultipleSensitivity, retirementMultipleSettings } from './retirement-multiple.js'
+import { buildPulseIndex, pulseHouseholdRetirement, pulseSolvency } from './pulse-index.js'
 
 export const reportModelVersion = 1
 
@@ -371,6 +372,36 @@ export function buildFinancialReport(state, { today = new Date(), goals, risk = 
     : indicator('currencyMismatch', { value: Math.abs(largestGap.gap), status: indicatorStatus('currencyMismatch', largestGap.gap),
       sentence: Math.abs(largestGap.gap) < 0.005 ? text('Ativos e despesas estão na mesma proporção por moeda.') : text('Em {currency}, os ativos são {assetShare} do total e as despesas, {expenseShare}.', { currency: word(largestGap.currency), assetShare: pct(largestGap.assetShare), expenseShare: pct(largestGap.expenseShare) }),
       details: { currency: largestGap.currency, gap: largestGap.gap } })
+
+  // ── Índice Pulso (docs/product/indice-pulso.md) ─────────────────────────
+  // Reads the indicators above, so P, U and L match the Sumário executivo.
+  // Deterministic: available already in the 'partial' stage, without Monte Carlo.
+  const pulse = safeRun(errors, 'pulse', () => {
+    const investmentsList = state.plan.investments || []
+    const staleSince = new Date(today.getTime() - t.staleBalanceDays * 86400000).toISOString().slice(0, 10)
+    const flowMonths = new Set(flow.months)
+    const plannedIncome = categoryId => sum((referenceBudget?.entries.planned || []).filter(entry => entry.type === 'income' && entry.categoryId === categoryId), entry => entry.amount)
+    let solvency
+    try { solvency = pulseSolvency(state, base) } catch (error) {
+      errors.push({ chapter: 'pulse', message: String(error?.message || error) })
+      solvency = { available: false, reason: 'calculation-error' }
+    }
+    return buildPulseIndex({
+      references: state.plan.pulseReferences,
+      targetAge: state.plan.targetAge ?? null,
+      savings: { ratio: indicators.savingsRate.value, basis: flow.basis, income: flow.income, consumption: flow.consumption, savings: flow.savings, months: flow.months,
+        investmentIncome: ytdMonths.some(month => flowMonths.has(month.key) && month.entries[flow.basis].some(entry => entry.type === 'income' && entry.categoryId === 'investment-income' && entry.amount > 0)) },
+      credit: { ratio: indicators.debtService.value, monthly: debtService, income: referenceIncome, plannedExpenses: referenceBudget?.planned.expenses || 0, month: referenceMonth },
+      liquidity: { ratio: indicators.emergencyReserve.value, hasPortfolio: investmentsList.length > 0, monthlyExpenses, available: liquidity?.available ?? 0, unknown: liquidity?.unknown ?? 0, total: liquidity?.total ?? 0,
+        staleBalances: investmentsList.filter(item => !item.balanceAsOf || item.balanceAsOf < staleSince).length },
+      // D2: benefits and rents planned in the reference month; D4: whole portfolio.
+      passiveIncome: { hasPortfolio: investmentsList.length > 0, capital: metrics.total, monthlyExpenses, benefits: plannedIncome('pension'), rents: plannedIncome('rent-income'),
+        pensionBalance: investmentsList.some(item => item.assetClass === 'pension' && item.amount > 0) },
+      solvency,
+      retired: pulseHouseholdRetirement(state, referenceMonth, today).retired,
+      currency
+    })
+  }, null)
 
   // ── Chapters ─────────────────────────────────────────────────────────────
   const empty = (reason, headline, params = {}) => ({ available: false, emptyReason: text(reason, params), headline: text(headline) })
@@ -1079,6 +1110,7 @@ export function buildFinancialReport(state, { today = new Date(), goals, risk = 
       errors
     },
     indicators: reportIndicatorIds.map(id => indicators[id]),
+    pulse,
     findings, actions,
     chapterOrder: reportChapters,
     cashFlow, spending, balanceSheet, wealth, portfolioReality: portfolioRealityChapter, portfolio, liquidity: liquidityChapter, debts, currency: currencyChapter, retirementMultiple: retirementMultipleChapter, retirement, checklist, appendix

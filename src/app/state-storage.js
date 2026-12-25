@@ -21,6 +21,7 @@ import { sanitizeCommitments } from '../domain/financial-calendar.js'
 import { sanitizeConsortia } from '../domain/consortium.js'
 import { sanitizeRiskSettings } from '../domain/risk-plan.js'
 import { sanitizeGoalsHistory, sanitizeLegacyGoal } from '../domain/goal-settings.js'
+import { sanitizePulseReferences } from '../domain/pulse-index.js'
 import { sanitizeWealthHistory } from '../domain/wealth-history.js'
 import { sanitizeDecumulation } from '../domain/post-retirement.js'
 import { linkedBudgetItem } from '../domain/ledger-links.js'
@@ -275,6 +276,9 @@ export function sanitizePlan(candidate = {}) {
   if (legacyGoal) plan.legacyGoal = legacyGoal
   const goalsHistory = sanitizeGoalsHistory(source.goalsHistory)
   if (goalsHistory.length) plan.goalsHistory = goalsHistory
+  // Índice Pulso references: only the valid keys, stored only when present.
+  const pulseReferences = sanitizePulseReferences(source.pulseReferences)
+  if (pulseReferences) plan.pulseReferences = pulseReferences
   const wealthHistory = sanitizeWealthHistory(source.wealthHistory)
   if (wealthHistory.length) plan.wealthHistory = wealthHistory
   plan.currencyTrends = sanitizeCurrencyTrends(source.currencyTrends)

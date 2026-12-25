@@ -28,6 +28,7 @@ import { ownedStorage } from './owned-storage.js'
 import { validateTargetAllocation } from '../domain/target-allocation.js'
 import { validatePensionInvestment } from '../domain/pension-investment-links.js'
 import { upsertGoalsHistory } from '../domain/goal-settings.js'
+import { validatePulseReferences } from '../domain/pulse-index.js'
 import { upsertWealthHistory, wealthSnapshot } from '../domain/wealth-history.js'
 import { applyMarketAssumptions } from '../domain/market-assumptions.js'
 import { recordBalanceSnapshot } from '../domain/calculated-return.js'
@@ -267,6 +268,20 @@ export function importPensionBalance(snapshot, investmentId) {
 export function recordGoalsSnapshot(snapshot) {
   state.plan = { ...state.plan, goalsHistory: upsertGoalsHistory(state.plan.goalsHistory, snapshot) }
   saveState({ wealth: false })
+}
+
+// Índice Pulso references of Meu plano (docs/product/indice-pulso.md, H5).
+// Validates every field or saves nothing (error.fields per key). A user edit,
+// but not a balance change: the wealth history is not touched. null restores
+// the article references.
+export function setPulseReferences(references) {
+  const plan = { ...state.plan }
+  if (references === null) delete plan.pulseReferences
+  else plan.pulseReferences = validatePulseReferences(references)
+  state.plan = plan
+  state.isDemo = false
+  state.lastUpdatedAt = new Date().toISOString()
+  return saveState({ wealth: false })
 }
 
 export function updateCashFlow(patch) {

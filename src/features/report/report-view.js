@@ -6,9 +6,9 @@
 import { escapeHtml, formatMonth } from '../../shared/formatters.js'
 import { icon } from '../../shared/icons.js'
 import { renderTabbedPanels } from '../../shared/page-tabs.js'
-import { allocationRows, balanceInvestedLine, bridgeRows, currencyPairs, divergingRows, emptyState, fanChart, figure, historyLine, projectionLine, quotaRows, reserveBullet, segmentedBar, shortMonth, sparkline, statusBadge, statusMeta } from './report-charts.js'
+import { allocationRows, balanceInvestedLine, bridgeRows, currencyPairs, divergingRows, emptyState, fanChart, figure, historyLine, projectionLine, pulseRows, quotaRows, reserveBullet, segmentedBar, shortMonth, sparkline, statusBadge, statusMeta } from './report-charts.js'
 import { fixedIncomeAssumptionText } from '../../shared/income-indexation.js'
-import { formatReportDate, formatReportMoney, formatReportMonths, formatReportNumber, formatReportPercent, formatReportPoints, formatReportText, withMaskedMoney } from './report-text.js'
+import { formatReportDate, formatReportMoney, formatReportMonths, formatReportNumber, formatReportPercent, formatReportPoints, formatReportText, formatReportValue, withMaskedMoney } from './report-text.js'
 
 const finite = Number.isFinite
 const t = formatReportText
@@ -821,6 +821,158 @@ function retirementMultipleBody(report) {
   return cards + currentPlanBlock(report, chapter) + multipleAssumptions(report, chapter) + sensitivityTable(report, chapter) + `<div class="report-multiple-notes"><h3 class="report-subtitle">Como ler estes números</h3><ul class="report-list report-list--notes">${notes.map(note => `<li>${note}</li>`).join('')}</ul></div>`
 }
 
+// ── Índice Pulso (docs/product/indice-pulso.md, H2) ──────────────────────
+// Screen only in this delivery: the whole section is .report-screen-only, so
+// the PDF keeps its pages and its chapter numbers (the Pulso is not in
+// chapterOrder). Reading order: solvency alert and weakest component first,
+// then the five bars on one 0–20 scale, the total last and at text size,
+// with no quality band or colour. Only money is masked with values hidden.
+export const pulseReferencesHref = '/plano#referencias-pulso'
+// Spec: below 8 points (40% of 20) a component gets the mark "componente fraco".
+export const pulseWeakBelow = 8
+const pulseScreens = { '/orcamento': 'Orçamento', '/calendario': 'Calendário e dívidas', '/carteira': 'Carteira', '/objetivos': 'Objetivos e confiança', '/viabilidade': 'Viabilidade do plano', '/patrimonio': 'Patrimônio', '/plano': 'Meu plano' }
+const shownPoints = value => Math.round(value * 10 + 1e-9) / 10
+const pointsText = value => formatReportValue({ value, unit: 'points' })
+const ratioText = value => formatReportValue({ value, unit: 'ratio' })
+
+// Measured value in words of its unit: never money.
+function pulseValueText(component) {
+  if (component.status === 'not-applicable') return 'Não se aplica na aposentadoria'
+  if (component.status !== 'available') return 'Sem dados'
+  if (component.reason === 'no-debt-no-income') return 'Sem parcelas no mês'
+  if (component.reason === 'debt-without-income') return 'Parcelas sem receita no mês'
+  const ratio = component.ratio
+  switch (component.id) {
+    case 'savings': return `${formatReportPercent(ratio)} da renda`
+    case 'credit': return `${formatReportPercent(ratio)} da renda do mês`
+    case 'liquidity': return formatReportMonths(ratio)
+    case 'solvency': return `relação ${ratioText(ratio)}`
+    case 'passiveIncome': return `${formatReportPercent(ratio)} das despesas`
+    default: return ''
+  }
+}
+
+function pulseReferenceText(component) {
+  const value = component.reference?.value
+  switch (component.id) {
+    case 'savings': return `referência ${formatReportPercent(value)}`
+    case 'credit': return `zera em ${formatReportPercent(value)}`
+    case 'liquidity': return `referência ${formatReportMonths(value)}`
+    case 'solvency': return `referência ${ratioText(value)}`
+    case 'passiveIncome': return `20 pontos em 100%, com renda de ${formatReportPercent(value)} real ao ano`
+    default: return ''
+  }
+}
+
+function pulseRowsFor(pulse) {
+  return pulse.order.map(id => pulse.components[id]).filter(Boolean).map(component => {
+    const available = component.status === 'available' && finite(component.points)
+    // Retired household (D1): P leaves the total. No bar and no zero.
+    const notApplicable = component.status === 'not-applicable'
+    const weak = available && shownPoints(component.points) < pulseWeakBelow
+    const badges = notApplicable ? [['info', 'Não se aplica']] : !available ? [['unavailable', 'Sem dados']] : [
+      ...(pulse.weakest.ids.includes(component.id) ? [['attention', 'Mais fraco']] : []),
+      ...(weak ? [['attention', 'Componente fraco']] : [])
+    ]
+    const basis = component.id === 'savings' && component.details?.monthCount ? `${component.details.monthCount} ${component.details.monthCount === 1 ? 'mês' : 'meses'} ${component.basis === 'planned' ? 'planejados' : 'realizados'}` : ''
+    const valueText = e(pulseValueText(component))
+    const referenceText = e(pulseReferenceText(component))
+    return {
+      letter: component.letter, label: component.label, available, notApplicable, weak, badges,
+      // The bar has the length of the points written next to it.
+      points: available ? shownPoints(component.points) : null,
+      pointsText: available ? e(pointsText(component.points)) : '—',
+      valueText, referenceText,
+      detail: available ? [valueText, referenceText, e(basis)].filter(Boolean).join(' · ') : notApplicable ? valueText : referenceText,
+      sentence: t(component.sentence)
+    }
+  })
+}
+
+// What is missing or worth checking, with a link to the screen that fixes it.
+// Outside the aria-hidden chart, so the links are reachable and announced.
+function pulseFollowUps(pulse) {
+  const items = []
+  for (const id of pulse.order) {
+    const component = pulse.components[id]
+    if (!component) continue
+    const screen = href => pulseScreens[String(href || '').split(/[?#]/)[0]] || 'a tela de cadastro'
+    if (component.status === 'unavailable') items.push(`<li><strong>${e(component.label)}, sem dados.</strong> ${t(component.sentence)} ${component.href ? `<a href="${e(component.href)}" data-route>Cadastrar em ${e(screen(component.href))}<span class="sr-only">: ${e(component.label)}</span></a>` : ''}</li>`)
+    for (const note of component.notes || []) items.push(`<li><strong>${e(component.label)}.</strong> ${t(note.text)} ${note.href ? `<a href="${e(note.href)}" data-route>Revisar em ${e(screen(note.href))}<span class="sr-only">: ${e(component.label)}</span></a>` : ''}</li>`)
+  }
+  return items.length ? `<div class="report-pulse-followups"><h3 class="report-subtitle">Para completar ou conferir</h3><ul class="report-list">${items.join('')}</ul></div>` : ''
+}
+
+// Total of the shown points, so the five bars add up on screen; the first
+// sentence of the model text is the number, the rest is the reading note.
+function pulseTotal(pulse) {
+  const total = pulse.total
+  const sentence = total.sentence?.params?.total ? { ...total.sentence, params: { ...total.sentence.params, total: { value: total.rounded, unit: 'points' } } } : total.sentence
+  const text = t(sentence)
+  const end = text.indexOf('. ')
+  const [head, rest] = end > 0 ? [text.slice(0, end), text.slice(end + 2)] : [text.replace(/\.$/, ''), '']
+  return `<div class="report-pulse-total" data-pulse-total><p class="report-pulse-total__value"><span class="report-pulse-total__label">Total</span> <strong>${head}</strong></p>${rest ? `<p class="report-note">${rest}</p>` : ''}</div>`
+}
+
+const pulseReferenceLabels = [
+  ['savingsTarget', 'poupança', value => formatReportPercent(value)],
+  ['debtZeroAt', 'uso do crédito zera em', value => formatReportPercent(value)],
+  ['reserveMonths', 'reserva de', value => formatReportMonths(value)],
+  ['solvencyTarget', 'solvência', value => ratioText(value)],
+  ['passiveYield', 'renda da carteira de', value => `${formatReportPercent(value)} real ao ano`]
+]
+function pulseReferencesLine(pulse) {
+  const adjusted = new Set(pulse.adjustedReferenceKeys || [])
+  const parts = pulseReferenceLabels.map(([key, label, format]) => `${label} ${format(pulse.references[key])}${adjusted.has(key) ? ` (padrão: ${format(pulse.referenceDefaults[key])})` : ''}`)
+  const list = `${parts.slice(0, -1).join(', ')} e ${parts.at(-1)}`
+  const lead = pulse.referencesAdjusted ? 'Referências ajustadas por você' : 'Referências padrão, ilustrativas'
+  return `<p class="report-pulse-refs" data-pulse-references="${pulse.referencesAdjusted ? 'adjusted' : 'default'}"><strong>${lead}:</strong> ${e(list)}. <a class="report-inline-link" href="${pulseReferencesHref}" data-route>Ajustar em Meu plano</a></p>`
+}
+
+// Extended balance sheet of the S indicator: A to D over E to G, money masked
+// with values hidden; the ratio, rate and years always show.
+function pulseBalance(report, solvency) {
+  if (solvency?.status !== 'available' || !solvency.details?.assets) return ''
+  const d = solvency.details
+  const currency = report.meta.currency
+  const money = value => e(formatReportMoney(value, currency))
+  const assets = [
+    ['A. Carteira hoje, com previdência acumulada', d.assets.financial],
+    ['B. Imóveis, veículos e outros bens', d.assets.nonFinancial],
+    ['C. Receitas futuras: salários, aposentadorias, benefícios e aluguéis', d.assets.income],
+    ['D. Previdência creditada fora do orçamento', d.assets.pension]
+  ]
+  const liabilities = [
+    ['E. Custo de vida, com parcelas de dívidas e consórcios', d.liabilities.living],
+    ['F. Objetivos', d.liabilities.goals],
+    ['G. Legado mínimo', d.liabilities.legacy]
+  ]
+  const side = (caption, rows, total, totalLabel) => table({ caption, head: ['Parcela', 'Valor de hoje'], rows: [...rows.map(([label, value]) => [e(label), money(value)]), [`<strong>${totalLabel}</strong>`, `<strong>${money(total)}</strong>`]], className: 'report-table--compact report-table--pulse' })
+  const horizon = d.horizon?.startYear && d.horizon?.endYear ? ` De ${d.horizon.startYear} a ${d.horizon.endYear}, o horizonte do plano.` : ''
+  const info = [
+    finite(d.debtBalance) && d.debtBalance > 0.5 ? `Saldo devedor de ${money(d.debtBalance)} no fim do ano: fica fora da relação, porque as parcelas já estão em E.` : '',
+    finite(d.realEstate?.excluded) && d.realEstate.excluded > 0.5 ? `${money(d.realEstate.excluded)} em imóveis marcados fora da solvência não entram em B.` : ''
+  ].filter(Boolean)
+  return `<div class="report-pulse-balance" data-pulse-balance><h3 class="report-subtitle">Solvência: o balanço ampliado</h3><p class="report-note">Em valores de hoje, descontados pela taxa real do plano, ${e(formatReportPercent(d.discountRate, { digits: 1 }))} ao ano.${e(horizon)}</p><div class="report-columns">${side('Tem e vai receber (A a D)', assets, d.assets.total, 'Total dos ativos')}${side('Pretende gastar (E a G)', liabilities, d.liabilities.total, 'Total dos passivos')}</div><p class="report-pulse-balance__ratio">Relação: ${money(d.assets.total)} ÷ ${money(d.liabilities.total)} = <strong>${e(ratioText(solvency.ratio))}</strong></p>${info.length ? `<ul class="report-list report-list--notes">${info.map(row => `<li>${row}</li>`).join('')}</ul>` : ''}<h4 class="report-minor-title">Limitações deste balanço</h4><ul class="report-list report-list--notes">${(d.limitations || []).map(row => `<li>${t(row.text)}</li>`).join('')}</ul></div>`
+}
+
+function pulseSection(report) {
+  const pulse = report.pulse
+  const header = `<header class="report-chapter__header"><p class="report-chapter__eyebrow">Índice Pulso</p><h2 id="report-pulse-title" tabindex="-1">Pulso da saúde financeira</h2><p class="report-note">Método de Michael Viriato (Folha de S.Paulo, 21/12/2026): cinco indicadores de 0 a 20 pontos, total até 100. Data-base: ${e(formatMonth(report.meta.referenceMonth))}.</p>${report.meta.isDemo ? `<p>${statusBadge('info', 'Dados de demonstração')}</p>` : ''}</header>`
+  const open = body => `<section class="report-chapter report-chapter--pulse report-screen-only" data-report-pulse aria-labelledby="report-pulse-title">${header}${body}</section>`
+  if (!pulse?.components) return open(emptyState('Não foi possível calcular o Índice Pulso com os dados atuais. Os outros capítulos do Panorama seguem válidos.'))
+  const alert = pulse.solvencyAlert?.active ? `<div class="report-callout report-callout--risk" role="note" data-pulse-alert><p>${statusBadge('risk', 'Alerta de solvência')}</p><p>${t(pulse.solvencyAlert.sentence)}</p></div>` : ''
+  const lead = pulse.weakest?.sentence ? `<p class="report-headline" data-pulse-weakest>${t(pulse.weakest.sentence)}</p>` : ''
+  const chart = figure({
+    title: 'Composição: pontos de cada indicador, de 0 a 20',
+    body: pulseRows({ rows: pulseRowsFor(pulse), caption: 'Índice Pulso: valor medido, referência, pontos e leitura de cada indicador' }),
+    howToRead: 'Todas as barras usam a mesma escala, de 0 a 20 pontos; barra cheia é referência atingida. Em âmbar, com a marca “Componente fraco”, abaixo de 8 pontos. Trilha tracejada e “—”: indicador sem dados, fora da conta.',
+    source: `Orçamento (receitas e despesas de ${e(periodLabel(report.meta.period.yearToDate.start, report.meta.period.yearToDate.end))}, parcelas e despesas de ${e(shortMonth(report.meta.referenceMonth))}), saldos e liquidez da Carteira e projeção anual do plano. Método e referências: Michael Viriato, Folha de S.Paulo, 21/12/2026.`,
+    className: 'report-figure--pulse'
+  })
+  return open(`${alert}${lead}${chart}${pulseFollowUps(pulse)}${pulseTotal(pulse)}${pulseReferencesLine(pulse)}${pulseBalance(report, pulse.components.solvency)}<p class="report-note" role="note">${t(pulse.disclaimer)}</p>`)
+}
+
 const bodies = { cashFlow: cashFlowBody, spending: spendingBody, balanceSheet: balanceSheetBody, wealth: wealthBody, portfolioReality: portfolioRealityBody, portfolio: portfolioBody, liquidity: liquidityBody, debts: debtsBody, currency: currencyBody, retirementMultiple: retirementMultipleBody, retirement: retirementBody, checklist: checklistBody, appendix: appendixBody }
 
 // Page footer of the printed file (Chrome draws @page margin boxes). Plain
@@ -839,6 +991,7 @@ export function reportPageStyle(report) {
 // docs/product/panorama-financeiro.md.
 export const panoramaTabs = Object.freeze([
   { key: 'resumo', label: 'Resumo', chapters: ['cover', 'summary'], adjust: [['Orçamento', '/orcamento?aba=resumo'], ['Carteira', '/carteira'], ['Objetivos e confiança', '/objetivos']], simulate: [['Viabilidade do plano', '/viabilidade']] },
+  { key: 'pulso', label: 'Pulso', chapters: ['pulse'], adjust: [['Orçamento', '/orcamento?aba=resumo'], ['Calendário e dívidas', '/calendario'], ['Carteira', '/carteira'], ['Patrimônio', '/patrimonio'], ['Objetivos e confiança', '/objetivos'], ['Meu plano (referências do Pulso)', pulseReferencesHref]], simulate: [['Viabilidade do plano', '/viabilidade']] },
   { key: 'gastos', label: 'Fluxo e gastos', chapters: ['cashFlow', 'spending'], adjust: [['Lançamentos', '/orcamento?aba=lancamentos'], ['Categorias do orçamento', '/orcamento?aba=categorias'], ['Extratos bancários', '/extratos']], simulate: [['Projeção patrimonial', '/fluxo-caixa?aba=anual']] },
   { key: 'patrimonio', label: 'Patrimônio', chapters: ['balanceSheet', 'wealth'], adjust: [['Patrimônio', '/patrimonio'], ['Carteira', '/carteira'], ['Consórcios', '/consorcios']], simulate: [['Projeção patrimonial', '/fluxo-caixa?aba=anual']] },
   { key: 'carteira', label: 'Carteira', chapters: ['portfolioReality', 'portfolio'], adjust: [['Carteira: saldos, liquidez e alocação-alvo', '/carteira']], simulate: [] },
@@ -857,16 +1010,19 @@ function adjustLinks(tab) {
 export function renderReportDocument(report, options = {}) {
   const blocks = {
     cover: () => cover(report),
-    summary: () => summary(report)
+    summary: () => summary(report),
+    // Screen-only block, outside chapterOrder: no chapter number, no PDF page.
+    pulse: () => pulseSection(report)
   }
   report.chapterOrder.forEach((key, index) => {
     if (bodies[key]) blocks[key] = () => chapterSection(key, index + 2, report[key], bodies[key](report, options))
   })
   // A chapter the tabs do not name goes to the last tab, never lost.
+  const blocksOutsideOrder = new Set(['cover', 'summary', 'pulse'])
   const named = new Set(panoramaTabs.flatMap(tab => tab.chapters))
   const extra = report.chapterOrder.filter(key => !named.has(key))
   const tabs = panoramaTabs.map((tab, index) => {
-    const keys = [...tab.chapters.filter(key => key === 'cover' || key === 'summary' || report.chapterOrder.includes(key)), ...(index === panoramaTabs.length - 1 ? extra : [])]
+    const keys = [...tab.chapters.filter(key => blocksOutsideOrder.has(key) || report.chapterOrder.includes(key)), ...(index === panoramaTabs.length - 1 ? extra : [])]
     return { key: tab.key, label: tab.label, html: adjustLinks(tab) + keys.map(key => blocks[key]?.() || '').join('') }
   })
   return `<article class="report" data-report aria-labelledby="report-title">${renderTabbedPanels('panorama', tabs, { label: 'Assuntos do panorama' })}</article>`
