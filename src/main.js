@@ -93,8 +93,10 @@ import {
   setInflationByCurrency,
   setMigrationResolved,
   setInflationSource,
-  setDefaultReturnSource
+  setDefaultReturnSource,
+  setPulseReferences
 } from './app/state.js'
+import { readPulseReferencesForm, showPulseReferenceErrors } from './features/plan/pulse-references.js'
 import {
   deleteRemoteState,
   loadRemoteState,
@@ -340,6 +342,7 @@ function restoreSimulationForm(values) {
 function render({ focusMain = false, resetSimulation = false, indicateRecalculation = true } = {}) {
   const openTools = [...app.querySelectorAll('[data-budget-tool][open]')].map(node => node.dataset.budgetTool)
   const projectionFlowOpen = app.querySelector('[data-projection-flow-details]')?.open
+  const pulseReferencesOpen = app.querySelector('[data-pulse-references-details]')?.open
   disposeValueLayout()
   if (!sessionReady) { app.innerHTML = '<main class="page-shell"><p role="status">Verificando a sessão antes de abrir seus dados…</p></main>'; return }
   if (indicateRecalculation) flashRecalculation()
@@ -363,6 +366,7 @@ function render({ focusMain = false, resetSimulation = false, indicateRecalculat
     if (tool) tool.open = true
   }
   if (projectionFlowOpen && app.querySelector('[data-projection-flow-details]')) app.querySelector('[data-projection-flow-details]').open = true
+  if (pulseReferencesOpen && app.querySelector('[data-pulse-references-details]')) app.querySelector('[data-pulse-references-details]').open = true
   bindPlanningChartInteractions(app)
   syncAllocationCalculator(app)
   revealSelectedBudgetPeriod(app)
@@ -1289,6 +1293,14 @@ document.addEventListener('click', async (event) => {
     return
   }
   if (event.target.closest('[data-risk-cancel]')) { cancelRisk(); render(); return }
+  if (event.target.closest('[data-pulse-references-reset]')) {
+    const adjusted = Boolean(state.plan.pulseReferences)
+    if (adjusted) setPulseReferences(null)
+    render()
+    app.querySelector('[data-pulse-references-reset]')?.focus({ preventScroll: true })
+    showToast(adjusted ? 'Referências padrão restauradas no Pulso.' : 'As referências padrão já estão em uso.')
+    return
+  }
   if (event.target.closest('[data-report-print]')) { if (!printReport(window)) showToast('Mostre os valores e aguarde o relatório para salvar o PDF.'); return }
   if (event.target.closest('[data-report-retry]')) { retryReport(refreshReport); render({ indicateRecalculation: false }); return }
   const consortiumEdit = event.target.closest('[data-consortium-edit]')
@@ -2450,6 +2462,22 @@ document.addEventListener('submit', async (event) => {
       planningHorizon({ ...state.plan, ...patch }, state.cashFlow.referenceMonth)
       updatePlan(patch); cancelRisk(true); render(); showToast('Horizonte salvo. A idade de aposentadoria não foi alterada.')
     } catch (error) { showFormError(horizonForm, error.message) }
+    return
+  }
+  // Índice Pulso references (Meu plano): every field valid or nothing saved.
+  const pulseReferencesForm = event.target.closest('[data-pulse-references]')
+  if (pulseReferencesForm) {
+    event.preventDefault()
+    const { references, errors } = readPulseReferencesForm(pulseReferencesForm)
+    if (errors) { showPulseReferenceErrors(pulseReferencesForm, errors); return }
+    try { setPulseReferences(references) } catch (error) {
+      if (error?.fields) showPulseReferenceErrors(pulseReferencesForm, Object.fromEntries(Object.keys(error.fields).map(key => [key, 'Fora dos limites.'])))
+      else showFormError(pulseReferencesForm, error.message)
+      return
+    }
+    render()
+    app.querySelector('[data-pulse-references] button[type="submit"]')?.focus({ preventScroll: true })
+    showToast('Referências do Pulso salvas. A aba Pulso do Panorama usa os novos valores.')
     return
   }
   const spouseForm = event.target.closest('[data-spouse-plan]')

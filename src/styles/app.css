@@ -4143,6 +4143,15 @@ body.values-hidden .reserve-form input[type='number'] {
 .plan-settings-title { margin: 32px 0 12px; font-size: var(--text-xl); }
 .plan-settings { display: grid; gap: 16px; }
 .plan-settings .settings-card h2, .plan-settings .settings-card h3 { margin-top: 0; }
+.pulse-references form { display: grid; gap: 12px; }
+.pulse-references__status { color: var(--color-ink-soft); font-weight: 600; }
+.pulse-reference-field__unit { font-weight: 500; }
+/* Fields of one row keep the same input height when a hint wraps. */
+.pulse-reference-field { align-content: start; }
+.pulse-references .form-error { margin-top: 0; }
+:where(.pulse-references) .form-field__error { color: var(--color-danger); font-weight: 600; }
+/* Beats the refresh.css .form-field input border (0,3,1) only when invalid. */
+.pulse-reference-field input[aria-invalid="true"]:not([type="checkbox"]):not([type="range"]) { border-color: var(--color-danger); }
 
 /* Sprint 35: equivalente mensal ao lado de totais anuais */
 .monthly-equivalent { display: inline-block; margin-left: .35em; color: var(--color-ink-soft); font-size: .78em; font-weight: 500; white-space: nowrap; }

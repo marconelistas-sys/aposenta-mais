@@ -7,6 +7,7 @@ import { withdrawalRuleReferenceYears } from '../../domain/retirement-target.js'
 import { icon } from '../../shared/icons.js'
 import { renderHorizonForm } from './horizon.js'
 import { renderSpouseForm } from './spouse.js'
+import { renderPulseReferencesForm } from './pulse-references.js'
 import { renderMarketIndicatorsPanel } from './market-indicators.js'
 import { marketInflationSummary } from '../../shared/market-indicators.js'
 import { defaultReturnOrigin, portfolioReturnView, portfolioSourcesClause, rateHtml } from '../../shared/portfolio-return.js'
@@ -170,6 +171,7 @@ export function renderPlan() {
     <section class="panel settings-card"><h2>Planeje também os anos de aposentadoria</h2><p>A meta de acumulação não mostra sozinha quando o patrimônio pode acabar.</p><a class="button button--secondary" href="/apos-aposentadoria" data-route>Simular despesas e resgates após aposentar</a></section>
     <section class="panel settings-card">${renderHorizonForm()}</section>
     <section class="panel settings-card">${renderSpouseForm()}</section>
+    <section class="panel settings-card">${renderPulseReferencesForm()}</section>
     </div>
   `
 }

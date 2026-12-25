@@ -34,6 +34,12 @@ export function openReviewTarget(root, location, { hidden = false, openBudget, o
     const original = target.querySelector('[data-migration-original]')
     if (original) original.open = true
   }
+  // "Ajustar em Meu plano" of the Pulso tab: opens the references block.
+  if (!kind && url.pathname === '/plano' && url.hash === '#referencias-pulso') {
+    const details = root.querySelector('#referencias-pulso')
+    if (details) details.open = true
+    target = details?.querySelector('summary')
+  }
   if (!target) return false
   revealInPageTab(root, target)
   for (let parent = target.parentElement; parent && parent !== root; parent = parent.parentElement) if (parent.tagName === 'DETAILS') parent.open = true

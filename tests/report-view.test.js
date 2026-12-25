@@ -123,7 +123,7 @@ test('tela: carregamento, faixas em cálculo, erro e valores ocultos', () => {
   assert.match(hidden, /data-toggle-values/)
   assert.match(hidden, /nunca sai com valores mascarados/)
   assert.match(hidden, /data-report aria-labelledby/)
-  assert.equal((hidden.match(/data-page-tab="panorama:/g) || []).length, 7)
+  assert.equal((hidden.match(/data-page-tab="panorama:/g) || []).length, 8)
   assert.match(hidden, /CHF •••••/)
   assert.doesNotMatch(textOf(hidden), /CHF\s?[−+]?\d/)
   assert.match(renderReportScreen({ status: 'complete', report }), /CHF\s?[−+]?\d/, 'sem máscara depois de mostrar os valores')
@@ -206,14 +206,17 @@ test('Panorama no grupo Entender; PDF só pelo botão e bloqueado com valores oc
   }
 })
 
-test('Panorama: 7 abas na ordem do relatório, capítulos contíguos e links para ajustar fora da impressão', () => {
+test('Panorama: 8 abas, Pulso em 2º, capítulos contíguos e links para ajustar fora da impressão', () => {
   delete pageTabState.panorama
   const tabs = [...html.matchAll(/data-page-tab="panorama:(\w+)"[^>]*>([^<]+)</g)].map(match => [match[1], match[2]])
-  assert.deepEqual(tabs, [['resumo', 'Resumo'], ['gastos', 'Fluxo e gastos'], ['patrimonio', 'Patrimônio'], ['carteira', 'Carteira'], ['reserva', 'Reserva, dívidas e câmbio'], ['aposentadoria', 'Aposentadoria'], ['premissas', 'Verificação e premissas']])
+  assert.deepEqual(tabs, [['resumo', 'Resumo'], ['pulso', 'Pulso'], ['gastos', 'Fluxo e gastos'], ['patrimonio', 'Patrimônio'], ['carteira', 'Carteira'], ['reserva', 'Reserva, dívidas e câmbio'], ['aposentadoria', 'Aposentadoria'], ['premissas', 'Verificação e premissas']])
   const panels = Object.fromEntries([...html.matchAll(/data-page-tab-panel="panorama:(\w+)"[^>]*>([\s\S]*?)(?=<div class="page-tab-panel"|<\/article>)/g)].map(match => [match[1], match[2]]))
   const chaptersOf = key => [...panels[key].matchAll(/data-report-chapter="(\w+)"/g)].map(match => match[1])
   assert.deepEqual(chaptersOf('resumo'), ['summary'])
   assert.match(panels.resumo, /data-report-cover/)
+  // The Pulso is a screen-only block, not a numbered chapter.
+  assert.deepEqual(chaptersOf('pulso'), [])
+  assert.match(panels.pulso, /<section class="report-chapter report-chapter--pulse report-screen-only" data-report-pulse/)
   assert.deepEqual(chaptersOf('gastos'), ['cashFlow', 'spending'])
   assert.deepEqual(chaptersOf('patrimonio'), ['balanceSheet', 'wealth'])
   assert.deepEqual(chaptersOf('carteira'), ['portfolioReality', 'portfolio'])
@@ -222,7 +225,7 @@ test('Panorama: 7 abas na ordem do relatório, capítulos contíguos e links par
   assert.deepEqual(chaptersOf('premissas'), ['checklist', 'appendix'])
   // Only the first tab is visible; the others are in the page, hidden.
   assert.match(html, /data-page-tab-panel="panorama:resumo" >/)
-  assert.equal((html.match(/data-page-tab-panel="panorama:\w+" hidden/g) || []).length, 6)
+  assert.equal((html.match(/data-page-tab-panel="panorama:\w+" hidden/g) || []).length, 7)
   for (const tab of panoramaTabs) {
     const nav = panels[tab.key].match(/<nav class="report-adjust report-screen-only"[^>]*data-report-adjust="(\w+)">([\s\S]*?)<\/nav>/)
     assert.equal(nav?.[1], tab.key)

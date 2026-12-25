@@ -233,6 +233,28 @@
 .report-rowchart__halves--right > span:first-child { flex-basis: 100%; text-align: left; }
 .report-rowchart__halves--left > span:first-child { flex-basis: 100%; text-align: right; }
 /* Bridge: the last row is the sum of the steps above it. */
+/* Índice Pulso (aba Pulso, só na tela): as cinco barras na mesma escala de 0
+   a 20, letra em círculo, leitura numa linha inteira abaixo. Sem dados =
+   trilha tracejada e "—". O total fica em tamanho de texto, sem cor de faixa. */
+.report-rowchart--pulse { --rowchart-columns: minmax(12em, 1.3fr) minmax(7em, 1fr) 4.5em 10.5em; }
+.report-rowchart--pulse .report-rowchart__name { grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 0.5em; }
+.report-rowchart--pulse .report-rowchart__detail { grid-column: 2; }
+.report-rowchart--pulse .report-rowchart__status { display: flex; flex-wrap: wrap; gap: 0.25em; }
+.report-rowchart--pulse .report-bar { top: 0.15em; bottom: 0.15em; border-radius: 4px; }
+.report-rowchart__after { grid-column: 1 / -1; color: var(--color-ink-soft); font-size: 0.92em; line-height: 1.4; }
+.report-rowchart__row--unavailable .report-rowchart__value { color: var(--color-ink-muted); }
+.report-pulse-letter { display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 50%; background: var(--color-brand-soft); color: var(--color-brand-deep); font-size: 0.85em; font-weight: 800; }
+.report-rowchart__row--unavailable .report-pulse-letter { background: var(--color-sand-soft); color: var(--color-ink-muted); }
+.report-pulse-track { position: absolute; inset: 0.15em 0; border-radius: 4px; background: var(--color-track); }
+.report-pulse-track--empty { border: 1.5px dashed var(--color-border-strong); background: none; }
+.report-pulse-followups, .report-pulse-balance { display: grid; gap: 0.6em; }
+.report-pulse-total { display: grid; gap: 0.2em; padding-top: 0.8em; border-top: 1px solid var(--report-rule); }
+.report-pulse-total__value { font-size: 1.08em; }
+.report-pulse-total__value strong { color: var(--color-ink); font-weight: 750; }
+.report-pulse-total__label { margin-right: 0.3em; color: var(--color-ink-soft); font-weight: 700; }
+.report-pulse-refs { font-size: 0.92em; }
+.report-pulse-balance__ratio { font-size: 0.95em; }
+.report-table--pulse th[scope="row"] { white-space: normal; }
 .report-rowchart__row--net { border-top: 2px solid var(--color-border-strong); border-bottom: 0; }
 .report-effect { display: inline-flex; gap: 0.3em; font-size: 0.92em; font-weight: 650; white-space: nowrap; }
 .report-bullet__tick { position: absolute; top: -0.15em; bottom: -0.15em; width: 2px; margin-left: -1px; background: var(--color-ink); }
