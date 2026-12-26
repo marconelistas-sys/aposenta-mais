@@ -69,7 +69,7 @@ try {
   assert.ok(explanatory <= 3, `${explanatory} frases explicativas sem dado`)
   measures.explanatory = explanatory
   const disclosures = await page.locator('main details:visible').count()
-  assert.equal(disclosures, 4, '1 na aba + 3 compartilhados')
+  assert.equal(disclosures, 5, '1 na aba + 4 compartilhados (país, previdência, transferências, importação)')
   measures.disclosures = disclosures
   // The list closes with the table, to the cent.
   assert.match(await page.locator('[data-month-check-total]').innerText(), /=\s\+CHF\s400,00/)
@@ -152,6 +152,23 @@ try {
     assert.equal(await noOverflow(phone.page), true, `estouro horizontal a ${width}px`)
     for (const target of await phone.page.locator('.month-check-action, .month-check-footer__actions .button').all()) assert.ok((await target.boundingBox()).height >= 44, `alvo de toque a ${width}px`)
   }
+  // Limite de despesas: aviso só acima de 65%, e o link abre o bloco no Panorama.
+  assert.equal(await phone.page.locator('[data-spending-limit-notice]').count(), 0, 'sem aviso dentro do limite')
+  await phone.page.locator('[data-page-tab="orcamento:categorias"]').click()
+  await phone.page.evaluate(async () => {
+    const { state } = await import('/src/app/state.js')
+    state.cashFlow.items.find(item => item.id === 'a-moradia').amount = 5000
+  })
+  await phone.page.locator('.mobile-nav a[href="/carteira"]').click()
+  await phone.page.locator('.mobile-nav a[href="/orcamento?aba=resumo"]').click()
+  const notice = phone.page.locator('[data-spending-limit-notice]')
+  assert.match(await notice.innerText(), /as despesas usam 78,1% da renda, acima do seu limite de 65%/)
+  assert.equal(await noOverflow(phone.page), true, 'aviso sem estouro a 320px')
+  await phone.page.locator('[data-month-check]').screenshot({ path: join(output, 'conferir-limite-320.png') })
+  await notice.locator('a').click()
+  await phone.page.locator('[data-spending-limit]').waitFor({ timeout: 60000 })
+  assert.equal(await phone.page.locator('[data-spending-limit]').isVisible(), true)
+  assert.match(await phone.page.locator('[data-spending-limit] .report-headline').innerText(), /^As despesas usam 78,1% da renda/)
   assert.deepEqual(phone.errors, [])
 
   console.log(`Conferir o mês validado: resposta e quadro com centavos e cada total uma vez, lista que fecha ao centavo, ${measures.explanatory} frases sem dado, ${measures.disclosures} detalhes com a aba aberta, Lançar realizado em 1 clique até o valor (despesa e receita), › abrindo Categorias no mês e na ordem certos, valores ocultos com nomes e sem valores, mesma ordem no celular e sem estouro a 390, 360 e 320 px.`)

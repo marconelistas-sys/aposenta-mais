@@ -4,6 +4,8 @@
 import { buildMonthCheck } from '../../domain/month-check.js'
 import { escapeHtml, formatMonth, privateCurrency } from '../../shared/formatters.js'
 import { icon } from '../../shared/icons.js'
+import { spendingLimitSettings } from '../../domain/spending-limit.js'
+import { spendingLimitId, spendingLimitUsageText } from '../report/spending-limit-view.js'
 
 const minus = '−'
 const capitalize = text => text.charAt(0).toUpperCase() + text.slice(1)
@@ -176,13 +178,21 @@ function footer(check, currency) {
   return `<footer class="month-check-footer" data-month-check-footer><p>${notes.join(' ')}</p><div class="month-check-footer__actions"><button type="button" class="button button--secondary" data-month-check-import>${icon('document', 18)} Importar extrato</button><button type="button" class="button button--secondary" data-new-cash-item data-new-cash-item-kind="actual">${icon('plus', 18)} Lançar realizado</button></div>${rules}</footer>`
 }
 
-export function renderMonthCheck(state, { today = new Date() } = {}) {
+// One line, only past the limit of the year (docs/product/limite-despesas.md).
+// The analysis stays in the Panorama; spendingLimit is always the whole plan.
+function limitNotice(limit, f) {
+  if (f.hidden || !['above', 'over-income'].includes(limit?.status)) return ''
+  const lead = limit.basis === 'planned' ? 'Pelo plano do ano' : 'No ano'
+  return `<p class="month-check__limit" data-spending-limit-notice><span aria-hidden="true">${icon('alertTriangle', 18)}</span><span>${lead}, as despesas usam ${escapeHtml(spendingLimitUsageText(limit))}, acima do seu limite de ${spendingLimitSettings.limit * 100}%. <a href="/panorama?aba=gastos#${spendingLimitId}" data-route>Ver o que pesa</a></span></p>`
+}
+
+export function renderMonthCheck(state, { today = new Date(), spendingLimit = null } = {}) {
   const check = buildMonthCheck(state, state.cashFlow.referenceMonth, today)
   const f = formatters(state)
   const reply = answer(check, f)
   const showTable = check.hasPlanned || check.hasActual
   const when = `${capitalize(formatMonth(check.month))} · ${timingLabel[check.timing]}`
-  const head = `<section class="panel month-check" data-month-check data-timing="${check.timing}" aria-labelledby="month-check-title"><header class="month-check__head"><p class="eyebrow month-check__when">${escapeHtml(when)}</p><h2 id="month-check-title" class="month-check__answer">${reply.title}</h2>${reply.detail ? `<p class="month-check__detail">${reply.detail}</p>` : ''}${reply.actions ? `<div class="month-check__actions">${reply.actions}</div>` : ''}</header>${showTable ? leftover(check, f) + table(check, f) : ''}</section>`
+  const head = `<section class="panel month-check" data-month-check data-timing="${check.timing}" aria-labelledby="month-check-title"><header class="month-check__head"><p class="eyebrow month-check__when">${escapeHtml(when)}</p><h2 id="month-check-title" class="month-check__answer">${reply.title}</h2>${reply.detail ? `<p class="month-check__detail">${reply.detail}</p>` : ''}${reply.actions ? `<div class="month-check__actions">${reply.actions}</div>` : ''}${limitNotice(spendingLimit, f)}</header>${showTable ? leftover(check, f) + table(check, f) : ''}</section>`
   const blocks = [exceptions(check, f), pending(check, f)].filter(Boolean)
   return `<div class="month-check-layout">${head}${blocks.length ? `<div class="month-check-blocks${blocks.length === 1 ? ' month-check-blocks--single' : ''}">${blocks.join('')}</div>` : ''}${footer(check, state.currency)}</div>`
 }

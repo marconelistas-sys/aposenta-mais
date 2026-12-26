@@ -144,6 +144,12 @@ try {
   assert.match(page.url(), /\/panorama\?aba=gastos$/)
   assert.equal(await page.locator('[data-page-tab-panel="panorama:gastos"]').isVisible(), true)
   assert.equal(await page.locator('[data-page-tab-panel="panorama:resumo"]').isVisible(), false)
+  // Limite de despesas: primeiro bloco da aba, só na tela.
+  const spendingLimit = page.locator('[data-spending-limit]')
+  assert.equal(await spendingLimit.locator('h2').innerText(), 'Limite de despesas: 65% da renda')
+  assert.match(await spendingLimit.innerText(), /% da renda/)
+  assert.ok(await page.evaluate(() => document.querySelector('[data-spending-limit]').getBoundingClientRect().top < document.querySelector('[data-report-chapter="cashFlow"]').getBoundingClientRect().top), 'limite antes do fluxo de caixa')
+  await spendingLimit.screenshot({ path: join(output, 'limite-1440.png') })
   await page.screenshot({ path: join(output, 'tela-1440-gastos.png'), fullPage: true })
   for (const key of ['carteira', 'aposentadoria']) {
     await page.locator(`[data-page-tab="panorama:${key}"]`).click()
@@ -189,6 +195,10 @@ try {
       await page.locator(`[data-page-tab="panorama:${key}"]`).click()
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `estouro horizontal na aba ${key} a ${width}px`)
       if (width === 390 && ['resumo', 'gastos', 'carteira', 'aposentadoria'].includes(key)) await page.screenshot({ path: join(output, `tela-390-${key}.png`), fullPage: true })
+      if (key === 'gastos') {
+        assert.ok(await page.locator('[data-spending-limit] *').evaluateAll(nodes => nodes.every(node => node.getBoundingClientRect().right <= innerWidth + 1)), `limite de despesas dentro da tela a ${width}px`)
+        await page.locator('[data-spending-limit]').screenshot({ path: join(output, `limite-${width}.png`) })
+      }
       if (width === 360 && key === 'pulso') {
         // 360 px: name, bar with points and the reading, one block per indicator, no page scroll.
         await page.evaluate(() => window.scrollTo(0, 0))
@@ -212,6 +222,7 @@ try {
     assert.equal(shown, 0, `${selector} não pode sair na impressão`)
   }
   assert.equal(await page.locator('[data-report-chapter]').evaluateAll(nodes => nodes.filter(node => node.getBoundingClientRect().height > 0).length), 14, 'todos os capítulos na impressão, de qualquer aba')
+  assert.equal(await page.locator('[data-spending-limit]').evaluate(node => getComputedStyle(node).display), 'none', 'o limite de despesas não entra no PDF')
   assert.equal(await page.locator('[data-report-pulse]').evaluate(node => getComputedStyle(node).display), 'none', 'o Pulso é só da tela nesta entrega')
   assert.equal(await page.locator('[data-page-tab-panel="panorama:pulso"]').evaluate(node => node.getBoundingClientRect().height), 0, 'a aba Pulso não ocupa espaço no PDF')
   assert.equal(await page.locator('[data-report-cover]').isVisible(), true)

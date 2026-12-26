@@ -145,3 +145,33 @@ test('sobra do mês: selo com palavra e ícone e barras Entrou e Saiu, só a dif
   const hidden = view({}, { valuesHidden: true })
   assert.doesNotMatch(hidden, /data-month-check-leftover|--in:|--out:/)
 })
+
+test('aviso do limite de despesas só acima dele, com valores visíveis', () => {
+  const above = { status: 'above', usage: 0.71, basis: 'actual' }
+  const notice = (spendingLimit, patch) => renderMonthCheck(Object.assign(monthCheckState(), patch), { today, spendingLimit })
+  assert.match(text(notice(above)), /No ano, as despesas usam 71% da renda, acima do seu limite de 65%\. Ver o que pesa/)
+  assert.match(notice(above), /href="\/panorama\?aba=gastos#limite-despesas" data-route/)
+  assert.match(text(notice({ ...above, basis: 'planned' })), /Pelo plano do ano, as despesas usam 71% da renda/)
+  assert.match(text(notice({ ...above, status: 'over-income', usage: 1.4 })), /No ano, as despesas usam 140% da renda, acima do seu limite de 65%/)
+  assert.match(text(notice({ ...above, usage: 0.65001 })), /usam pouco mais de 65% da renda, acima do seu limite de 65%/)
+  for (const status of ['within', 'near', 'unavailable']) assert.doesNotMatch(notice({ ...above, status }), /data-spending-limit-notice/)
+  assert.doesNotMatch(notice(above, { valuesHidden: true }), /data-spending-limit-notice/)
+  assert.doesNotMatch(notice(null), /data-spending-limit-notice/)
+})
+
+test('no Orçamento, o aviso usa o plano inteiro e some com o filtro de país', async () => {
+  const { state } = await import('../src/app/state.js')
+  const { budgetCountryView } = await import('../src/shared/budget-country.js')
+  const { renderBudgetEntries } = await import('../src/features/cash-flow/cash-flow.js')
+  const items = monthCheckItems().map(item => item.id === 'a-moradia' ? { ...item, amount: 5000 } : item)
+  const before = { ...state }
+  try {
+    Object.assign(state, monthCheckState({ items }), { valuesHidden: false })
+    assert.match(renderBudgetEntries(), /data-spending-limit-notice/)
+    budgetCountryView.selected = 'unspecified'
+    assert.doesNotMatch(renderBudgetEntries(), /data-spending-limit-notice/)
+  } finally {
+    budgetCountryView.selected = 'all'
+    Object.assign(state, before)
+  }
+})

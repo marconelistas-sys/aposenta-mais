@@ -34,7 +34,6 @@ import { cashFlowTimeline } from './cash-flow-timeline.js'
 import { summarizeLiquidity } from './liquidity.js'
 import { retirementMonths } from './retirement.js'
 import { sanitizeWealthHistory, snapshotIn } from './wealth-history.js'
-import { categoryById } from '../data/cash-flow-categories.js'
 import { classLabels } from '../data/asset-classes.js'
 import { currencies } from '../shared/currencies.js'
 import { convertCurrency } from '../shared/exchange-rates.js'
@@ -43,6 +42,8 @@ import { portfolioBalanceHistory } from './portfolio-balance-history.js'
 import { activeMarketAssumptions } from './market-assumptions.js'
 import { portfolioReality, portfolioRealitySettings } from './portfolio-reality.js'
 import { retirementMultiple, retirementMultipleSensitivity, retirementMultipleSettings } from './retirement-multiple.js'
+import { flowBasis, groupOf } from './spending-flow.js'
+import { analyzeSpendingLimit } from './spending-limit.js'
 import { buildPulseIndex, pulseHouseholdRetirement, pulseSolvency } from './pulse-index.js'
 
 export const reportModelVersion = 1
@@ -173,29 +174,6 @@ function indicator(id, { value = null, status = 'unavailable', sentence, basis, 
 }
 
 const unavailable = (id, reason, params = {}) => indicator(id, { status: 'unavailable', sentence: text(reason, params) })
-
-function groupOf(categoryId, customCategories) {
-  const group = categoryById(categoryId, customCategories)?.budgetGroup
-  return ['essential', 'variable', 'debt', 'pension'].includes(group) ? group : 'other'
-}
-
-// Income and consumption on the basis that has data: realized months with both
-// income and expense records, or the plan when nothing was realized yet.
-function flowBasis(months, customCategories) {
-  const realized = months.filter(month => month.entries.actual.some(entry => entry.type === 'income') && month.entries.actual.some(entry => entry.type === 'expense'))
-  const basis = realized.length ? 'actual' : 'planned'
-  const used = basis === 'actual' ? realized : months
-  const groups = { essential: 0, variable: 0, debt: 0, pension: 0, other: 0 }
-  let income = 0
-  for (const month of used) {
-    for (const entry of month.entries[basis]) {
-      if (entry.type === 'income') income += entry.amount
-      else groups[groupOf(entry.categoryId, customCategories)] += entry.amount
-    }
-  }
-  const consumption = groups.essential + groups.variable + groups.debt + groups.other
-  return { basis, months: used.map(month => month.key), monthCount: used.length, income, groups, consumption, savings: income - consumption, monthlyIncome: used.length ? income / used.length : 0 }
-}
 
 function safeRun(errors, chapter, run, fallback = null) {
   try { return run() } catch (error) {
@@ -402,6 +380,9 @@ export function buildFinancialReport(state, { today = new Date(), goals, risk = 
       currency
     })
   }, null)
+
+  // ── Limite de despesas (docs/product/limite-despesas.md) ────────────────
+  const spendingLimit = safeRun(errors, 'spendingLimit', () => analyzeSpendingLimit(ytdMonths, { customCategories, today }))
 
   // ── Chapters ─────────────────────────────────────────────────────────────
   const empty = (reason, headline, params = {}) => ({ available: false, emptyReason: text(reason, params), headline: text(headline) })
@@ -1110,7 +1091,7 @@ export function buildFinancialReport(state, { today = new Date(), goals, risk = 
       errors
     },
     indicators: reportIndicatorIds.map(id => indicators[id]),
-    pulse,
+    pulse, spendingLimit,
     findings, actions,
     chapterOrder: reportChapters,
     cashFlow, spending, balanceSheet, wealth, portfolioReality: portfolioRealityChapter, portfolio, liquidity: liquidityChapter, debts, currency: currencyChapter, retirementMultiple: retirementMultipleChapter, retirement, checklist, appendix
