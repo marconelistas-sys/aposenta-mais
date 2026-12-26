@@ -124,3 +124,10 @@ test('diferença de centavos não vira "CHF 0", e o limite exato é dito', () =>
   assert.match(text(render({ usage: 0.65001, excess: 0.01 })), /usam pouco mais de 65% da renda, menos de CHF\s1 acima do seu limite\./)
   assert.match(text(render({ status: 'near', usage: 0.65, excess: 0 })), /usam 65% da renda, exatamente o seu limite\./)
 })
+
+test('perto da fronteira, nenhuma frase arredonda para o outro lado do limite', () => {
+  assert.equal(spendingLimitUsageText({ usage: 0.6497, status: 'near' }), 'quase 65% da renda')
+  assert.match(text(render({ usageIfOverReturned: 0.6503 })), /o uso seria de pouco mais de 65% da renda\./)
+  assert.match(text(render({ usageIfOverReturned: 0.655 })), /o uso seria de 65,5% da renda\./)
+  assert.match(text(render({ usage: 0.65003, excess: 0.3 })), /Excesso menos de CHF\s1 /)
+})

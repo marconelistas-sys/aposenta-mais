@@ -15,9 +15,9 @@ const badges = { within: ['ok', 'Dentro do limite'], near: ['info', 'Perto do li
 // not reached (or has just crossed) says so, instead of contradicting the status.
 export function spendingLimitUsageText({ usage, status }) {
   const shown = formatReportPercent(usage)
-  const boundary = { within: spendingLimitSettings.near, above: spendingLimitSettings.limit, 'over-income': 1 }[status]
-  if (boundary === undefined || shown !== formatReportPercent(boundary)) return `${shown} da renda`
-  return `${status === 'within' ? 'quase' : 'pouco mais de'} ${shown} da renda`
+  const boundary = { within: spendingLimitSettings.near, near: spendingLimitSettings.limit, above: spendingLimitSettings.limit, 'over-income': 1 }[status]
+  if (shown !== formatReportPercent(boundary) || Math.abs(usage - boundary) < 1e-9) return `${shown} da renda`
+  return `${usage < boundary ? 'quase' : 'pouco mais de'} ${shown} da renda`
 }
 
 function bar(usage) {
@@ -43,15 +43,18 @@ function explanation(limit, money) {
   const enough = limit.over.filter(row => row.enough)
   const note = enough.length
     ? `Voltar ${enough.map(row => e(row.category)).join(' ou ')} ao planejado bastaria para ficar no limite.`
-    : `Nenhuma categoria cobre o excesso sozinha. Se todas voltassem ao planejado, o uso seria de ${e(formatReportPercent(limit.usageIfOverReturned))} da renda.`
+    : `Nenhuma categoria cobre o excesso sozinha. Se todas voltassem ao planejado, o uso seria de ${e(spendingLimitUsageText({ usage: limit.usageIfOverReturned, status: limit.usageIfOverReturned > spendingLimitSettings.limit ? 'above' : 'near' }))}.`
   const rows = limit.over.map(row => [`${e(row.category)}${row.unplanned ? ' <small>sem planejado</small>' : ''}`, signed(row.excess)])
   if (limit.below.count) rows.push([`Abaixo do planejado em ${limit.below.count} ${limit.below.count === 1 ? 'categoria' : 'categorias'}`, signed(limit.below.amount), 'spending-limit__offset'])
   return origin + list('Categorias acima do planejado', rows, note)
 }
 
+// A difference of cents never reads as zero.
+const differenceText = (limit, money) => limit.excess !== 0 && Math.abs(limit.excess) < 0.5 ? `menos de ${money(1)}` : money(Math.abs(limit.excess))
+
 function headline(limit, money) {
   const usage = e(spendingLimitUsageText(limit))
-  const difference = Math.abs(limit.excess) < 0.5 ? `menos de ${money(1)}` : money(Math.abs(limit.excess))
+  const difference = differenceText(limit, money)
   if (limit.status === 'over-income') return `As despesas passaram da renda: usam ${usage}.`
   if (limit.excess > 0) return `As despesas usam ${usage}, ${difference} acima do seu limite.`
   if (limit.excess === 0) return `As despesas usam ${usage}, exatamente o seu limite.`
@@ -76,7 +79,7 @@ export function spendingLimitSection(report) {
   if (limit.status === 'unavailable') return open(emptyState('Sem receita no período. Cadastre as receitas para medir o limite.'))
   const money = (value, options) => e(formatReportMoney(value, report.meta.currency, options))
   const exceeded = limit.excess > 0
-  const facts = [['Usado', money(limit.consumption)], ['Limite', money(limit.limitAmount)], [exceeded ? 'Excesso' : 'Folga', money(Math.abs(limit.excess))]]
+  const facts = [['Usado', money(limit.consumption)], ['Limite', money(limit.limitAmount)], [exceeded ? 'Excesso' : 'Folga', differenceText(limit, money)]]
   const detail = !exceeded ? ''
     : limit.parts ? explanation(limit, money)
       : list('Maiores gastos', limit.largest.map(row => [e(row.category), `${money(row.amount)} <small>${e(formatReportPercent(row.share))} da renda</small>`]), 'Peso não é excesso: o limite vale para o total.')
