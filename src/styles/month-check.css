@@ -8,6 +8,9 @@
 .month-check__answer { margin: 0; font-size: clamp(1.25rem, 2.2vw, 1.6rem); line-height: 1.3; }
 .month-check-amount[data-tone="unfavorable"] { color: var(--color-danger); }
 .month-check__detail { margin: 0; color: var(--color-ink-soft); line-height: 1.5; }
+.month-check__limit { display: flex; align-items: flex-start; gap: 8px; margin: 6px 0 0; padding: 10px 12px; border-left: 4px dotted var(--color-warning); border-radius: var(--radius-sm); background: var(--color-warning-soft); line-height: 1.5; }
+.month-check__limit svg { color: var(--color-warning); }
+.month-check__limit a { display: inline-block; min-height: 24px; font-weight: 650; }
 .month-check__actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
 
 .month-check-table-wrap { min-width: 0; margin-inline: -12px; }

@@ -1,4 +1,5 @@
 import { cashFlowItemLimit } from '../src/shared/limits.js'
+import { spendingLimitForState } from '../src/domain/spending-limit.js'
 import { renderMonthCheck } from '../src/features/cash-flow/month-check.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -114,12 +115,13 @@ test('empty budget offers creation and capacity limit explains the disabled acti
 })
 
 test('family summary remains independent of list filters including ownership', () => {
-  const before = renderMonthCheck(state)
+  const summary = () => renderMonthCheck(state, { spendingLimit: spendingLimitForState(state) })
+  const before = summary()
   assert.ok(renderBudgetEntries().includes(before))
   budgetEntriesView.type = 'expense'
   budgetEntriesView.search = 'nothing'
   budgetOwnerView.selected = 'spouse'
-  const after = renderMonthCheck(state)
+  const after = summary()
   assert.ok(renderBudgetEntries().includes(after))
   assert.equal(after, before)
 })

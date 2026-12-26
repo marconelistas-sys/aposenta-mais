@@ -1,4 +1,4 @@
-import { budgetCountryField, budgetCountryState } from '../../shared/budget-country.js'
+import { budgetCountryField, budgetCountryState, budgetCountryView } from '../../shared/budget-country.js'
 import { renderBudgetCountry, renderBudgetCountrySettings } from './budget-country.js'
 import { renderBudgetPlannedBalance } from './budget-planned-balance.js'
 import { isCreditCardPayment, ignoresCreditCardPayment } from '../../domain/credit-card-payments.js'
@@ -13,6 +13,7 @@ import { renderBudgetOverview } from './budget-overview.js'
 import { renderBudgetCategories } from './budget-categories.js'
 import { cashFlowItemLimit } from '../../shared/limits.js'
 import { renderMonthCheck } from './month-check.js'
+import { spendingLimitForState } from '../../domain/spending-limit.js'
 import { householdOwners, householdOwnerField, budgetOwnerView } from '../../shared/household-owner.js'
 import { state } from '../../app/state.js'
 import {
@@ -796,6 +797,14 @@ export function updateBudgetEntryResults(root) {
   if (results) results.innerHTML = renderBudgetEntryResults()
 }
 
+// The limit is about the whole plan. With a country selected, income and
+// expenses may be on different sides, so there is no notice. A failure here
+// only hides the notice, never the budget.
+function budgetSpendingLimit() {
+  if (budgetCountryView.selected !== 'all' || state.valuesHidden) return null
+  try { return spendingLimitForState(state) } catch { return null }
+}
+
 export function renderBudgetEntries(statementReview = null) {
   const result = budgetEntriesResult()
   const options = (values, selected) => Object.entries(values).map(([value, label]) => `<option value="${value}" ${selected === value ? 'selected' : ''}>${label}</option>`).join('')
@@ -806,7 +815,7 @@ export function renderBudgetEntries(statementReview = null) {
     ${renderTabbedPanels('orcamento', [
       // Budget is the screen to enter and check values; the analysis of the
       // year lives in the Panorama (docs/product/conferir-mes.md).
-      { key: 'resumo', label: 'Conferir o mês', html: renderMonthCheck(budgetCountryState(state)) },
+      { key: 'resumo', label: 'Conferir o mês', html: renderMonthCheck(budgetCountryState(state), { spendingLimit: budgetSpendingLimit() }) },
       { key: 'saldo', label: 'Saldo planejado', html: renderBudgetPlannedBalance(budgetCountryState(state)) },
       { key: 'categorias', label: 'Categorias', html: renderBudgetCategories(budgetCountryState(state)) },
       { key: 'lancamentos', label: 'Lançamentos', html: `<section class="panel budget-workspace" aria-labelledby="cash-items-title">
