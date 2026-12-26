@@ -7,6 +7,7 @@ import { escapeHtml, formatMonth } from '../../shared/formatters.js'
 import { icon } from '../../shared/icons.js'
 import { renderTabbedPanels } from '../../shared/page-tabs.js'
 import { allocationRows, balanceInvestedLine, bridgeRows, currencyPairs, divergingRows, emptyState, fanChart, figure, historyLine, projectionLine, pulseRows, quotaRows, reserveBullet, segmentedBar, shortMonth, sparkline, statusBadge, statusMeta } from './report-charts.js'
+import { spendingLimitSection } from './spending-limit-view.js'
 import { fixedIncomeAssumptionText } from '../../shared/income-indexation.js'
 import { formatReportDate, formatReportMoney, formatReportMonths, formatReportNumber, formatReportPercent, formatReportPoints, formatReportText, formatReportValue, withMaskedMoney } from './report-text.js'
 
@@ -992,7 +993,7 @@ export function reportPageStyle(report) {
 export const panoramaTabs = Object.freeze([
   { key: 'resumo', label: 'Resumo', chapters: ['cover', 'summary'], adjust: [['Orçamento', '/orcamento?aba=resumo'], ['Carteira', '/carteira'], ['Objetivos e confiança', '/objetivos']], simulate: [['Viabilidade do plano', '/viabilidade']] },
   { key: 'pulso', label: 'Pulso', chapters: ['pulse'], adjust: [['Orçamento', '/orcamento?aba=resumo'], ['Calendário e dívidas', '/calendario'], ['Carteira', '/carteira'], ['Patrimônio', '/patrimonio'], ['Objetivos e confiança', '/objetivos'], ['Meu plano (referências do Pulso)', pulseReferencesHref]], simulate: [['Viabilidade do plano', '/viabilidade']] },
-  { key: 'gastos', label: 'Fluxo e gastos', chapters: ['cashFlow', 'spending'], adjust: [['Lançamentos', '/orcamento?aba=lancamentos'], ['Categorias do orçamento', '/orcamento?aba=categorias'], ['Extratos bancários', '/extratos']], simulate: [['Projeção patrimonial', '/fluxo-caixa?aba=anual']] },
+  { key: 'gastos', label: 'Fluxo e gastos', chapters: ['spendingLimit', 'cashFlow', 'spending'], adjust: [['Lançamentos', '/orcamento?aba=lancamentos'], ['Categorias do orçamento', '/orcamento?aba=categorias'], ['Extratos bancários', '/extratos']], simulate: [['Projeção patrimonial', '/fluxo-caixa?aba=anual']] },
   { key: 'patrimonio', label: 'Patrimônio', chapters: ['balanceSheet', 'wealth'], adjust: [['Patrimônio', '/patrimonio'], ['Carteira', '/carteira'], ['Consórcios', '/consorcios']], simulate: [['Projeção patrimonial', '/fluxo-caixa?aba=anual']] },
   { key: 'carteira', label: 'Carteira', chapters: ['portfolioReality', 'portfolio'], adjust: [['Carteira: saldos, liquidez e alocação-alvo', '/carteira']], simulate: [] },
   { key: 'reserva', label: 'Reserva, dívidas e câmbio', chapters: ['liquidity', 'debts', 'currency'], adjust: [['Carteira', '/carteira'], ['Calendário e dívidas', '/calendario']], simulate: [['Liquidez mensal', '/riscos-mensais'], ['Câmbio', '/cambio']] },
@@ -1011,14 +1012,15 @@ export function renderReportDocument(report, options = {}) {
   const blocks = {
     cover: () => cover(report),
     summary: () => summary(report),
-    // Screen-only block, outside chapterOrder: no chapter number, no PDF page.
-    pulse: () => pulseSection(report)
+    // Screen-only blocks, outside chapterOrder: no chapter number, no PDF page.
+    pulse: () => pulseSection(report),
+    spendingLimit: () => spendingLimitSection(report)
   }
   report.chapterOrder.forEach((key, index) => {
     if (bodies[key]) blocks[key] = () => chapterSection(key, index + 2, report[key], bodies[key](report, options))
   })
   // A chapter the tabs do not name goes to the last tab, never lost.
-  const blocksOutsideOrder = new Set(['cover', 'summary', 'pulse'])
+  const blocksOutsideOrder = new Set(['cover', 'summary', 'pulse', 'spendingLimit'])
   const named = new Set(panoramaTabs.flatMap(tab => tab.chapters))
   const extra = report.chapterOrder.filter(key => !named.has(key))
   const tabs = panoramaTabs.map((tab, index) => {
