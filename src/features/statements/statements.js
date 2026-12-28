@@ -8,20 +8,20 @@ import { analyzeStatementPlanning, inferStatementCoverage } from '../../domain/s
 import { statementHistoryMonths } from '../../domain/statement-history.js'
 import { statementReviewDialog } from '../cash-flow/cash-flow.js'
 
-const supportedFiles = 'CSV (inclusive Banco Inter), TXT, OFX ou PDF TKB, Banco do Brasil, Banco Rendimento, Swissquote, Yuh, N26 ou fatura Ourocard'
+const supportedFiles = 'XLSX do Banco do Brasil, CSV (inclusive Banco Inter), TXT, OFX ou PDF TKB, Banco do Brasil, Banco Rendimento, Swissquote, Yuh, N26 ou fatura Ourocard'
 
 export function renderStatements(statementReview = null) {
   return `<section class="panel"><p class="eyebrow">IMPORTAR EXTRATOS</p><h1>Extratos bancários</h1>
     <p>Selecione até ${statementBatchLimit} extratos ${supportedFiles}. O período de cada extrato é detectado automaticamente. Movimentos que já estão no orçamento aparecem como “Já está nos lançamentos” e não são importados de novo, mesmo que os extratos se sobreponham.</p>
     <label class="statement-file">
       <span>Selecionar extratos para importar</span>
-      <input type="file" accept=".txt,.csv,.ofx,.pdf,text/plain,text/csv,application/x-ofx,application/pdf" multiple data-statement-file />
+      <input type="file" accept=".xlsx,.txt,.csv,.ofx,.pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/plain,text/csv,application/x-ofx,application/pdf" multiple data-statement-file />
     </label>
     <small>Nenhuma linha é adicionada antes da sua confirmação na revisão. Até 1 MB e 2.000 movimentos por arquivo.</small></section>
     <section class="panel"><p class="eyebrow">EXTRATOS E APOSENTADORIA</p><h2>Seu plano combina com sua rotina?</h2>
     <p>Compare a sobra mensal observada com o aporte que você planeja. Os arquivos são lidos neste navegador. O resumo será salvo no histórico, sem alterar seu orçamento.</p>
     <form data-bank-analysis>
-      <label class="form-field">Extratos ${supportedFiles}<input name="statement" type="file" accept=".csv,.txt,.ofx,.pdf" multiple required></label>
+      <label class="form-field">Extratos ${supportedFiles}<input name="statement" type="file" accept=".xlsx,.csv,.txt,.ofx,.pdf" multiple required></label>
       <p>Selecione um extrato com vários meses ou vários extratos mensais de uma vez. O período vem do próprio extrato. Sem período impresso, valem os meses dos movimentos. Movimentos repetidos em extratos sobrepostos contam uma vez.</p>
       <label><input name="complete" type="checkbox" required> Os arquivos contêm todas as receitas e despesas familiares desses meses, sem transferências entre minhas contas, aplicações, resgates ou despesas duplicadas de cartão.</label>
       <p>Para salvar no histórico, use de 2 a ${statementHistoryMonths} meses completos e consecutivos. Transações ausentes também afetam a estimativa. Meses completos sem movimentos contam como zero.</p>

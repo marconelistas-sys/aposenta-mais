@@ -755,14 +755,14 @@ function budgetImportTools() {
   return `
 
         <details class="panel disclosure statement-import">
-          <summary>Importar até 12 extratos CSV, TXT, OFX ou PDF (TKB, BB, Rendimento, Swissquote, Yuh, N26, Ourocard)</summary><p><a href="/extratos" data-route>Analisar extratos para ajustar o planejamento</a></p>
+          <summary>Importar até 12 extratos XLSX do BB, CSV, TXT, OFX ou PDF (TKB, BB, Rendimento, Swissquote, Yuh, N26, Ourocard)</summary><p><a href="/extratos" data-route>Analisar extratos para ajustar o planejamento</a></p>
           <p>Os arquivos são lidos e classificados neste navegador. Selecione até 12 extratos ou faturas de uma só vez. As compras são classificadas automaticamente pela descrição e pelas categorias que você confirmou. Confira as sugestões na prévia. Reimportar a mesma fatura atualiza os lançamentos sem duplicá-los e preserva suas categorias confirmadas.</p>
           <code>data;descricao;valor;moeda;categoria;tipo</code>
           <label class="statement-file">
             <span>Selecionar até 12 extratos</span>
-            <input type="file" accept=".txt,.csv,.ofx,.pdf,text/plain,text/csv,application/x-ofx,application/pdf" multiple data-statement-file />
+            <input type="file" accept=".xlsx,.txt,.csv,.ofx,.pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/plain,text/csv,application/x-ofx,application/pdf" multiple data-statement-file />
           </label>
-          <small>PDF: extratos Banco do Brasil, Banco Rendimento, TKB, Swissquote, Yuh e N26, e faturas Ourocard em BRL são detectados automaticamente. CSV da N26 é reconhecido em EUR e CSV da conta corrente do Banco Inter, em BRL. Até 12 arquivos, com 1 MB e 2.000 movimentos por arquivo. Datas aceitas: AAAA-MM-DD ou DD/MM/AAAA. Débitos podem usar valor negativo. Nenhuma linha é adicionada antes da sua confirmação.</small>
+          <small>XLSX da conta corrente do Banco do Brasil é reconhecido em BRL, com conferência dos saldos. PDF: extratos Banco do Brasil, Banco Rendimento, TKB, Swissquote, Yuh e N26, e faturas Ourocard em BRL são detectados automaticamente. CSV da N26 é reconhecido em EUR e CSV da conta corrente do Banco Inter, em BRL. Até 12 arquivos, com 1 MB e 2.000 movimentos por arquivo. Datas aceitas: AAAA-MM-DD ou DD/MM/AAAA. Débitos podem usar valor negativo. Nenhuma linha é adicionada antes da sua confirmação.</small>
           <div class="open-finance-roadmap">
             <strong>Open Finance</strong>
             <span>Conexão direta planejada. Ela exigirá consentimento explícito e uma instituição receptora participante.</span>
