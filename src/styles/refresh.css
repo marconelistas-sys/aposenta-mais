@@ -51,7 +51,7 @@ body {
 
 /* KPI tiles with icon chips */
 .metric-row > div {
-  padding: 14px 16px;
+  padding: var(--space-4) 16px;
   border: 1px solid var(--color-border);
   border-radius: 12px;
   background: var(--color-surface-2);
@@ -142,7 +142,7 @@ body {
 /* Sustainability banner: icon + compact status */
 .plan-sustainability {
   position: relative;
-  padding: 18px 20px 18px 76px;
+  padding: var(--space-4) var(--space-5) var(--space-4) 68px;
   border: 1px solid #cce6da;
   border-inline-start-width: 1px;
   border-radius: 14px;
@@ -155,8 +155,8 @@ body {
 
 .plan-sustainability__icon {
   position: absolute;
-  top: 18px;
-  left: 20px;
+  top: var(--space-4);
+  left: 14px;
   display: grid;
   place-items: center;
   width: 42px;
@@ -174,13 +174,13 @@ body {
 .plan-sustainability > p:not(.eyebrow) { margin-block: .35rem; color: var(--color-ink-soft); font-size: .92rem; }
 
 @media (max-width: 560px) {
-  .plan-sustainability { padding: 70px 16px 16px; }
-  .plan-sustainability__icon { top: 16px; left: 16px; }
+  .plan-sustainability { padding: 62px var(--space-5) var(--space-5); }
+  .plan-sustainability__icon { top: var(--space-4); left: var(--space-5); }
 }
 
 /* Cockpit instruments: flat cards, icon titles, notes on demand */
 .cockpit-instrument {
-  padding: 1.1rem 1.1rem 1rem;
+  padding: var(--space-4) 1.1rem var(--space-4);
   border: 1px solid var(--color-border);
   border-top: 3px solid var(--chart-blue);
   border-radius: 14px;
@@ -235,7 +235,7 @@ body {
 
 .cockpit-instrument .cockpit-value {
   padding: 0;
-  margin-top: .8rem;
+  margin-top: var(--space-4);
   border: 0;
   background: none;
   color: var(--color-ink);
@@ -415,7 +415,7 @@ body {
 }
 
 /* Simulation result: ring instead of a flat bar, icon tiles */
-.simulation-result__hero--ring { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.simulation-result__hero--ring { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); }
 .simulation-result__hero strong { color: var(--color-ink); }
 .simulation-ring { flex: 0 0 104px; width: 104px; height: 104px; }
 .simulation-result__metrics { gap: 10px; border: 0; background: none; margin-top: 12px; }
@@ -444,6 +444,7 @@ body {
   .mobile-nav__link { color: var(--color-ink-muted); font-size: 10px; }
   .mobile-nav__link.is-active { color: var(--color-brand); background: var(--color-brand-soft); }
 
+  .metric-row > div { padding-inline: 10px; }
   .metric-row dd { padding-left: 0; font-size: 19px; }
   .metric-row dt { gap: 8px; }
   .metric-glyph { flex-basis: 28px; width: 28px; height: 28px; padding: 6px; }
@@ -530,7 +531,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--color-brand); 
   overflow-wrap: anywhere;
 }
 .statement-mapping-status {
-  margin: 16px 0 0;
+  margin: var(--space-4) 0 0;
   padding: 12px;
   border-radius: var(--radius-sm);
   color: var(--color-info);
