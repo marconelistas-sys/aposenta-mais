@@ -2054,7 +2054,10 @@ document.addEventListener('change', async (event) => {
     try { updateCashFlowItem(id, { ignoreCreditCardPayment: event.target.checked }) }
     catch (error) { showToast(error.message); return }
     render()
-    Array.from(app.querySelectorAll('[data-ignore-credit-card-payment]')).find(control => control.dataset.ignoreCreditCardPayment === id)?.focus({ preventScroll: true })
+    const control = Array.from(app.querySelectorAll('[data-ignore-credit-card-payment]')).find(control => control.dataset.ignoreCreditCardPayment === id)
+    const details = control?.closest('details')
+    if (details) details.open = true
+    control?.focus({ preventScroll: true })
     return
   }
 

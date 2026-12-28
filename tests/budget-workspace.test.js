@@ -57,9 +57,24 @@ test('list counts results separately from stored capacity and shows amounts per 
   const html = renderBudgetEntryResults({ convertedItems: items })
   assert.match(html, /3 de 5 lançamentos exibidos/)
   assert.doesNotMatch(html, /data-edit-cash-item="future"/)
-  assert.match(html, /Mensal · Detalhes/)
+  assert.match(html, /Mensal · <span class="budget-item-details__label">Detalhes<\/span><\/summary>/)
   assert.match(renderBudgetEntries(), new RegExp(`${state.cashFlow.items.length} de 10.000 registros no cadastro`))
   assert.match(renderBudgetEntries(), /Registros anuais mostram o valor anual/)
+})
+
+test('entry line shows date, record, category and warnings without opening the details', () => {
+  budgetEntriesView.period = 'all'
+  const summary = patch => renderBudgetEntryResults({ convertedItems: [item('row', patch)] }).match(/<summary>(.*?)<\/summary>/s)[1].replace(/<[^>]+>/g, '')
+  assert.equal(summary({ frequency: 'occasional', recordKind: 'actual', startDate: '2026-09-05' }), '5 de setembro de 2026 · Realizado · Titular · Salário · Eventual · Detalhes')
+  assert.match(summary({ frequency: 'occasional' }), /Eventual · Data pendente · Detalhes$/)
+  assert.match(summary({ isActive: false }), /Mensal · Fora do mês · Detalhes$/)
+})
+
+test('foreign entries show the original amount and the labeled conversion', () => {
+  const html = renderBudgetEntryResults({ convertedItems: [item('chf', { currency: 'CHF', amount: 100, convertedAmount: 600 })] })
+  assert.match(html, /<strong><span class="money-value">CHF\s100,00<\/span><\/strong>/)
+  assert.match(html, /Convertido: <span class="money-value">R\$\s600,00<\/span>/)
+  assert.match(html, /Valor convertido para BRL, a moeda da visão geral\./)
 })
 
 test('derived entries link to their source and cannot be edited or deleted as manual entries', () => {
