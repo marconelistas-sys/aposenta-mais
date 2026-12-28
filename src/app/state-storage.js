@@ -1,4 +1,5 @@
 import { sanitizeBudgetFilterCountries, validBudgetCountry } from '../domain/budget-country.js'
+import { statementItemCountry } from '../domain/statement-country.js'
 import { sanitizeCreditCardBill } from '../domain/credit-card-payments.js'
 import { transactionTime } from '../shared/transaction-date.js'
 import { reconcileOwnTransfers } from '../domain/own-transfers.js'
@@ -202,11 +203,14 @@ export function sanitizeCashFlowItem(item, index = 0, customCategories = [], fal
   const source = item.source === 'txt' || item.imported === true ? 'txt' : 'manual'
   const recordKind = item.recordKind === 'actual' || source === 'txt' ? 'actual' : 'planned'
   if (recordKind === 'actual' && !startDate) return null
+  // A country chosen by the person stays. Without one, the bank of the statement tells it.
+  const chosenCountry = validBudgetCountry(item.country) ? item.country : null
+  const country = chosenCountry && chosenCountry !== 'unspecified' ? chosenCountry : statementItemCountry(item) || chosenCountry
   return {
     id: safeId(item.id, `item-${index + 1}`),
     type,
     categoryId: category.id,
-    ...(validBudgetCountry(item.country) ? { country: item.country } : {}),
+    ...(country ? { country } : {}),
     ...(creditCardBill ? { creditCardBill } : {}),
     ...(category.budgetGroup === 'pension' && type === 'expense' && recordKind === 'planned' && item.frequency === 'monthly' && typeof item.pensionCapitalRelease === 'boolean' ? { pensionCapitalRelease: item.pensionCapitalRelease } : {}),
     ...(category.budgetGroup === 'pension' && type === 'expense' && recordKind === 'planned' && item.frequency === 'monthly' && Object.hasOwn(item, 'pensionInvestmentId') ? { pensionInvestmentId: item.pensionInvestmentId === null || item.pensionInvestmentId === '' ? null : safeId(item.pensionInvestmentId, null) } : {}),
@@ -456,10 +460,33 @@ export function parseStoredState(serialized) {
   }
 }
 
+// Plans saved before the bank country was recognized get it once, on opening.
+// Only the countries are written: everything else waits for the next edit.
+function storeRecognizedCountries(storage, serialized, loaded) {
+  try {
+    const saved = JSON.parse(serialized)
+    const countries = new Map(loaded.cashFlow.items.map(item => [item.id, item.country]))
+    let changed = false
+    for (const item of saved.cashFlow?.items || []) {
+      const country = countries.get(item?.id)
+      if (!country || country === item.country) continue
+      item.country = country
+      changed = true
+    }
+    if (changed) storage.setItem(storageKeys.current, JSON.stringify(saved))
+  } catch {
+    // The plan in memory already has the countries. The next save stores them.
+  }
+}
+
 export function loadStoredState(storage) {
   try {
     const current = storage.getItem(storageKeys.current)
-    if (current) return parseStoredState(current)
+    if (current) {
+      const loaded = parseStoredState(current)
+      storeRecognizedCountries(storage, current, loaded)
+      return loaded
+    }
 
     const legacyKey = [storageKeys.previous, storageKeys.legacy, storageKeys.older, storageKeys.oldest, storageKeys.earlier, storageKeys.earliest, storageKeys.original, storageKeys.first, storageKeys.initial]
       .find((key) => storage.getItem(key))

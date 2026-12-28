@@ -1,5 +1,5 @@
 const normalized = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
-const key = item => JSON.stringify([item.categoryId, item.currency, item.householdOwner || 'unspecified', item.country || 'unspecified'])
+const key = (item, country = item.country || 'unspecified') => JSON.stringify([item.categoryId, item.currency, item.householdOwner || 'unspecified', country])
 const eligible = item => item.type === 'expense' && item.isActive && item.budgetAmount > 0 && !(item.frequency === 'occasional' && !item.startDate) && !item.transferMatch && !item.transferPending && item.transferDecision !== 'own'
 
 // These associations compare a month's budget, without marking a bill as paid.
@@ -14,7 +14,10 @@ export function linkActualExpensesToPlans(items) {
   return items.map(item => {
     const { plannedExpenseLink: previous, plannedExpenseLinkStatus: previousStatus, ...clean } = item
     if (item.recordKind !== 'actual' || !eligible(item) || !item.startDate) return clean
-    const candidates = plans.get(key(item)) || []
+    // Same country first. A plan without a country can still match: statements
+    // get the country of the bank, while plans depend on the person. Two known
+    // and different countries never match.
+    const candidates = plans.get(key(item)) || plans.get(key(item, 'unspecified')) || []
     const exact = candidates.filter(plan => normalized(plan.description) && normalized(plan.description) === normalized(item.description))
     const match = candidates.length === 1 ? candidates[0] : exact.length === 1 ? exact[0] : null
     if (!match) return { ...clean, plannedExpenseLinkStatus: candidates.length ? 'ambiguous' : 'unplanned' }
