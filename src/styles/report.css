@@ -44,6 +44,7 @@
   padding: var(--space-5);
   border-radius: var(--radius-lg);
 }
+.report-toolbar__main > * { margin: 0; }
 .report-toolbar__main { display: grid; gap: var(--space-2); min-width: 0; }
 .report-toolbar__title { font-size: var(--text-lg); font-weight: 680; }
 .report-toolbar__status { display: flex; align-items: flex-start; gap: var(--space-2); color: var(--color-ink-soft); }
@@ -64,8 +65,10 @@
 .report > .page-tabs { margin: 0; font-size: var(--text-sm); scrollbar-width: thin; }
 .report > .page-tabs button { padding: 0 14px; }
 .report > [data-page-tab-panel] { display: grid; gap: var(--space-5); min-width: 0; }
-.report-adjust { display: grid; gap: var(--space-1); padding: var(--space-3) var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface-2); font-size: var(--text-sm); }
-.report-adjust p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); }
+/* The panel gap already separates the sheets on screen. */
+@media screen { .report > .page-tab-panel > * + * { margin-top: 0; } }
+.report-adjust { display: flex; flex-wrap: wrap; gap: 0 var(--space-6); padding: var(--space-3) var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface-2); font-size: var(--text-sm); }
+.report-adjust p { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); }
 .report-adjust__label { color: var(--color-ink-soft); font-weight: 700; }
 .report-adjust a { display: inline-flex; align-items: center; min-height: 32px; color: var(--color-brand); font-weight: 650; }
 .report-pending { padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--color-info-soft); color: var(--color-info); font-size: 0.87em; }
@@ -74,7 +77,7 @@
 .report-cover, .report-chapter {
   display: grid;
   gap: 1.1em;
-  padding: 2.4em 2.6em;
+  padding: 1.4em 1.8em;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
@@ -473,7 +476,7 @@
   .report-toolbar { grid-template-columns: 1fr; padding: var(--space-4); }
   .report-toolbar__actions { justify-content: stretch; }
   .report-toolbar__actions .button { flex: 1 1 100%; justify-content: center; }
-  .report-cover, .report-chapter { padding: 1.4em 1.1em; }
+  .report-cover, .report-chapter { padding: 1.1em 1em; }
   .report-cover, .report-params, .report-indicators, .report-dimensions, .report-checklist, .report-columns, .report-deflist--glossary { grid-template-columns: 1fr; }
   .report-multiples { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .report-params { padding-left: 0; border-left: 0; }
@@ -507,6 +510,9 @@
    data-base e página) no <head>, e tira os dois depois. Ctrl+P, aqui ou em
    outra tela, imprime a tela como está. */
 @media print {
+  /* The paper keeps its own spacing: the screen scale does not reach the PDF. */
+  :root[data-report-printing] { --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 32px; --space-7: 48px; --space-8: 64px; }
+  :root[data-report-printing] :where(.report > .page-tab-panel > * + *) { margin-top: 20px; }
   :root[data-report-printing] .report, :root[data-report-printing] .report * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   :root[data-report-printing], :root[data-report-printing] body { background: #fff; }
   :root[data-report-printing] body :is(.skip-link, .app-header, .app-footer, .mobile-nav, .demo-banner, .toast-region, .request-progress, .request-progress-bar, .report-heading, .report-toolbar, .report > .page-tabs, .report-screen-only, .recalc-bar, dialog) { display: none; }
