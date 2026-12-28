@@ -30,6 +30,7 @@ try {
         const bounds = svg.getBoundingClientRect()
         return {
           width: bounds.width,
+          textScale: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--text-scale-base')),
           textPixels: parseFloat(getComputedStyle(tick).fontSize) * bounds.width / svg.viewBox.baseVal.width,
           labelsFit: labels.every(label => label.right <= bounds.right + 1 && label.top >= bounds.top && label.bottom <= bounds.bottom),
           overlap: labels.some((a, index) => labels.slice(index + 1).some(b => a.top < b.bottom && b.top < a.bottom)),
@@ -37,7 +38,7 @@ try {
         }
       })
       assert.ok(metrics.width >= 680, 'SVG preserva largura de leitura')
-      assert.ok(metrics.textPixels >= 12, 'texto do eixo com pelo menos 12 pixels')
+      assert.ok(metrics.textPixels >= 12 * metrics.textScale - 0.01, 'texto do eixo com pelo menos 12 pixels na escala geral das letras')
       assert.equal(metrics.labelsFit, true, 'rótulos finais cabem no SVG')
       assert.equal(metrics.overlap, false, 'rótulos finais não se sobrepõem')
       if (width <= 390) assert.equal(metrics.scrollable, true, 'rolagem fica dentro da região')

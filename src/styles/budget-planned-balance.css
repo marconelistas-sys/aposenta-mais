@@ -1,5 +1,5 @@
 .budget-country-context { display: grid; grid-template-columns: minmax(220px, 320px) minmax(0, 1fr); align-items: center; gap: var(--space-2) var(--space-5); padding: var(--space-2) var(--space-5); margin-bottom: var(--space-5); }
-.budget-country-context p { margin: 0; font-size: var(--text-sm); color: var(--color-ink-muted); line-height: 1.6; }
+.budget-country-context p { margin: 0; font-size: var(--text-sm); color: var(--color-ink-muted); line-height: calc(1.6 * var(--line-scale)); }
 .budget-country-context > .disclosure, .budget-country-context > p ~ p { grid-column: 1 / -1; }
 .budget-country-context .disclosure { margin: 0; padding: 0; font-size: var(--text-sm); }
 .budget-country-context .form-field { margin: 0; }
@@ -10,23 +10,23 @@
 .budget-country-configure { display: inline; padding: 0; border: 0; background: none; color: var(--color-brand); font: inherit; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .budget-country-choices { min-width: 0; margin: 0 0 var(--space-4); padding: 0; border: 0; }
 .budget-country-choices legend { padding: 0; font-size: var(--text-sm); font-weight: 700; }
-.budget-country-choices p { margin: var(--space-1) 0 var(--space-3); color: var(--color-ink-muted); font-size: var(--text-sm); line-height: 1.6; }
+.budget-country-choices p { margin: var(--space-1) 0 var(--space-3); color: var(--color-ink-muted); font-size: var(--text-sm); line-height: calc(1.6 * var(--line-scale)); }
 .budget-country-choices > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 0 var(--space-4); }
 .budget-country-choices .checkbox-row { align-items: center; min-height: 40px; margin: 0; font-size: var(--text-sm); }
 .budget-country-choices .checkbox-row input { margin: 0; }
-.budget-country-settings { margin-top: var(--space-5); padding: var(--space-4); font-size: var(--text-sm); line-height: 1.7; }
+.budget-country-settings { margin-top: var(--space-5); padding: var(--space-4); font-size: var(--text-sm); line-height: calc(1.7 * var(--line-scale)); }
 .budget-country-settings .form-field { margin: var(--space-4) 0; }
 .budget-country-context select, .planned-balance select { min-height: 44px; }
 .planned-balance { display: grid; gap: var(--space-5); min-width: 0; }
 .planned-balance-heading h2 { margin: var(--space-2) 0; font-size: var(--text-2xl); letter-spacing: -.03em; }
-.planned-balance-heading p:not(.eyebrow) { margin: var(--space-2) 0 0; color: var(--color-ink-muted); font-size: var(--text-sm); line-height: 1.6; }
+.planned-balance-heading p:not(.eyebrow) { margin: var(--space-2) 0 0; color: var(--color-ink-muted); font-size: var(--text-sm); line-height: calc(1.6 * var(--line-scale)); }
 .planned-balance-heading p:first-of-type + h2 + p { color: var(--color-ink-soft); }
 .planned-balance-heading p:first-of-type + h2 + p::first-letter { text-transform: uppercase; }
 .planned-balance-summary { display: grid; grid-template-columns: 1.1fr 1fr; gap: var(--space-5) var(--space-6); padding: var(--space-6); border-top: 3px solid var(--color-border-strong); box-shadow: none; }
 .planned-balance-result { min-width: 0; }
 .planned-balance-result h3 { margin: 0 0 var(--space-3); font-size: var(--text-base); font-weight: 550; }
-.planned-balance-result > strong { display: block; font-size: clamp(26px, 3.2vw, 42px); font-variant-numeric: tabular-nums; letter-spacing: -.04em; line-height: 1.2; overflow-wrap: anywhere; }
-.planned-balance-result p { margin: var(--space-4) 0 0; font-size: var(--text-sm); color: var(--color-ink-soft); line-height: 1.7; max-width: 440px; }
+.planned-balance-result > strong { display: block; font-size: calc(clamp(26px, 3.2vw, 42px) * var(--text-scale)); font-variant-numeric: tabular-nums; letter-spacing: -.04em; line-height: 1.2; overflow-wrap: anywhere; }
+.planned-balance-result p { margin: var(--space-4) 0 0; font-size: var(--text-sm); color: var(--color-ink-soft); line-height: calc(1.7 * var(--line-scale)); max-width: 440px; }
 .planned-balance-summary[data-planned-balance-status="surplus"] { border-top-color: var(--color-green); }
 .planned-balance-summary[data-planned-balance-status="surplus"] .planned-balance-result > strong { color: var(--color-green); }
 .planned-balance-summary[data-planned-balance-status="deficit"] { border-top-color: var(--color-danger); }
@@ -36,17 +36,17 @@
 .planned-balance-equation dt { font-size: var(--text-sm); color: var(--color-ink-soft); }
 .planned-balance-equation dd { margin: 0; font-size: var(--text-lg); font-variant-numeric: tabular-nums; font-weight: 600; overflow-wrap: anywhere; }
 .planned-balance-equation-total { border-top: 1px solid var(--color-border); padding-top: var(--space-4); }
-.planned-balance-incomplete { grid-column: 1 / -1; margin: 0; padding-top: var(--space-4); border-top: 1px solid var(--color-border); color: var(--color-ink-soft); font-size: var(--text-sm); line-height: 1.7; }
+.planned-balance-incomplete { grid-column: 1 / -1; margin: 0; padding-top: var(--space-4); border-top: 1px solid var(--color-border); color: var(--color-ink-soft); font-size: var(--text-sm); line-height: calc(1.7 * var(--line-scale)); }
 .planned-balance-allocation { padding: var(--space-5); box-shadow: none; }
 .planned-balance-allocation h3, .planned-balance-composition h3 { margin: 0 0 var(--space-2); font-size: var(--text-lg); }
-.planned-balance-allocation p, .planned-balance-composition header p { margin: 0; font-size: var(--text-sm); color: var(--color-ink-soft); line-height: 1.6; }
+.planned-balance-allocation p, .planned-balance-composition header p { margin: 0; font-size: var(--text-sm); color: var(--color-ink-soft); line-height: calc(1.6 * var(--line-scale)); }
 .planned-balance-track { height: 10px; overflow: hidden; border-radius: var(--radius-sm); background: var(--color-green-soft); margin: var(--space-4) 0; }
 .planned-balance-track span { display: block; height: 100%; background: var(--color-brand); border-radius: inherit; }
 .planned-balance-composition { padding: var(--space-5); min-width: 0; box-shadow: none; }
 .planned-balance-composition header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: var(--space-4); }
 .planned-balance-composition header .form-field { min-width: 240px; max-width: 100%; margin: 0; }
-.planned-balance-help { color: var(--color-ink-muted); font-size: var(--text-sm); line-height: 1.7; margin: var(--space-4) 0; }
-.planned-balance-selection { color: var(--color-ink-soft); padding: var(--space-3) var(--space-4); margin: 0 0 var(--space-2); background: var(--color-surface-2); border-radius: var(--radius-sm); font-size: var(--text-sm); line-height: 1.7; }
+.planned-balance-help { color: var(--color-ink-muted); font-size: var(--text-sm); line-height: calc(1.7 * var(--line-scale)); margin: var(--space-4) 0; }
+.planned-balance-selection { color: var(--color-ink-soft); padding: var(--space-3) var(--space-4); margin: 0 0 var(--space-2); background: var(--color-surface-2); border-radius: var(--radius-sm); font-size: var(--text-sm); line-height: calc(1.7 * var(--line-scale)); }
 .planned-balance-category { border-bottom: 1px solid var(--color-border); }
 .planned-balance-category summary { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4) 0; cursor: pointer; min-height: 44px; }
 .planned-balance-category > summary::before { content: none; display: none; }
@@ -54,20 +54,20 @@
 .planned-balance-category[open] .planned-balance-chevron { transform: rotate(90deg); }
 .planned-balance-category summary::marker, .planned-balance-category summary::-webkit-details-marker { display: none; content: ''; }
 .planned-balance-category-name { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: var(--text-base); }
-.planned-balance-category small { display: block; margin-top: var(--space-1); font-size: 12px; color: var(--color-ink-muted); font-weight: 400; line-height: 1.6; }
+.planned-balance-category small { display: block; margin-top: var(--space-1); font-size: calc(12px * var(--text-scale)); color: var(--color-ink-muted); font-weight: 400; line-height: calc(1.6 * var(--line-scale)); }
 .planned-balance-category strong { font-variant-numeric: tabular-nums; font-weight: 600; }
 .planned-balance-category summary > strong { text-align: right; font-size: var(--text-base); overflow-wrap: anywhere; }
 .planned-balance-category ul { margin: 0 0 var(--space-4); padding: var(--space-4); list-style: none; display: grid; gap: var(--space-4); border-radius: var(--radius-sm); background: var(--color-surface-2); }
 .planned-balance-category li { display: flex; justify-content: space-between; gap: var(--space-3); font-size: var(--text-sm); }
 .planned-balance-category li > span { min-width: 0; overflow-wrap: anywhere; }
 .planned-balance-category li > strong { flex-shrink: 0; }
-.planned-balance-empty { padding: var(--space-6); color: var(--color-ink-soft); line-height: 1.7; }
+.planned-balance-empty { padding: var(--space-6); color: var(--color-ink-soft); line-height: calc(1.7 * var(--line-scale)); }
 .planned-balance-empty h3 { margin-top: 0; color: var(--color-ink); }
-.planned-balance-notices { border-left: 3px solid var(--color-border-strong); padding: 0 var(--space-4); font-size: var(--text-sm); color: var(--color-ink-soft); line-height: 1.7; }
+.planned-balance-notices { border-left: 3px solid var(--color-border-strong); padding: 0 var(--space-4); font-size: var(--text-sm); color: var(--color-ink-soft); line-height: calc(1.7 * var(--line-scale)); }
 .planned-balance-notices p { margin: 0; }
 .planned-balance-links { display: flex; flex-wrap: wrap; gap: var(--space-4) var(--space-5); margin: 0; font-size: var(--text-sm); }
 .planned-balance :is(summary, select, button, a):focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
-.planned-balance-method { line-height: 1.7; }
+.planned-balance-method { line-height: calc(1.7 * var(--line-scale)); }
 @media (max-width: 760px) {
   .budget-country-context { grid-template-columns: minmax(0, 1fr); padding: var(--space-2) var(--space-3); gap: var(--space-1); margin-bottom: var(--space-4); }
   .planned-balance-summary { grid-template-columns: minmax(0, 1fr); padding: var(--space-5); }

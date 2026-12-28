@@ -41,14 +41,26 @@
   --space-7: 28px;
   --space-8: 40px;
 
+  /* Tamanho geral das letras. Base: 1 = original, 0.8 = como o zoom de 80%;
+     no celular e na impressão vale 1 (blocos no fim). Zoom: escolha da pessoa
+     no cabeçalho (src/app/text-size.js). Todo font-size em px ou rem
+     multiplica por --text-scale; os em seguem o elemento pai. */
+  --text-scale-base: 0.8;
+  --text-zoom: 1;
+  --text-scale: calc(var(--text-scale-base) * var(--text-zoom));
+
+  /* Distância entre as linhas de um texto: multiplica os line-height a partir
+     de 1.3. A impressão usa 1. */
+  --line-scale: 0.9;
+
   /* Escala tipográfica. Tamanhos de heading usam clamp para responsividade. */
-  --text-xs: 11px;
-  --text-sm: 13px;
-  --text-base: 16px;
-  --text-lg: clamp(18px, 1.6vw, 20px);
-  --text-xl: clamp(20px, 2.2vw, 24px);
-  --text-2xl: clamp(25px, 3.2vw, 32px);
-  --text-3xl: clamp(30px, 4vw, 42px);
+  --text-xs: calc(11px * var(--text-scale));
+  --text-sm: calc(13px * var(--text-scale));
+  --text-base: calc(16px * var(--text-scale));
+  --text-lg: calc(clamp(18px, 1.6vw, 20px) * var(--text-scale));
+  --text-xl: calc(clamp(20px, 2.2vw, 24px) * var(--text-scale));
+  --text-2xl: calc(clamp(25px, 3.2vw, 32px) * var(--text-scale));
+  --text-3xl: calc(clamp(30px, 4vw, 42px) * var(--text-scale));
 
   /* Cor única de foco visível. Não redefinir em outro lugar do CSS. */
   --color-focus: #1f5fa0;
@@ -77,9 +89,17 @@
 
 @media (max-width: 680px) {
   :root {
+    /* 1 no celular: letras menores ficam ilegíveis e, com campos abaixo de
+       16px, o iPhone dá zoom sozinho ao tocar neles. */
+    --text-scale-base: 1;
     --space-5: 14px;
     --space-6: 16px;
     --space-7: 24px;
     --space-8: 32px;
   }
+}
+
+@media print {
+  /* !important vence o tamanho escolhido, que fica no style do <html>. */
+  :root { --text-scale-base: 1; --text-zoom: 1 !important; --line-scale: 1; }
 }

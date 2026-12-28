@@ -10,6 +10,7 @@ import { bindAllocationCalculator, bindAssetAllocation, syncAllocationCalculator
 import { renderMonthlyBudgetComposition } from './features/cash-flow/monthly-budget-detail.js'
 import { bindSelectOptions, enhanceSelectOptions } from './shared/select-options.js'
 import { createPageLoader } from './app/page-loading.js'
+import { applyTextSize, canChangeTextSize, changeTextSize, clearTextSize, textSizeLabel } from './app/text-size.js'
 import { saveBudgetCategory } from './app/budget-category-edit.js'
 import { bindRequestProgress, withRequestProgress } from './app/request-progress.js'
 import { reconcileOwnTransfers } from './domain/own-transfers.js'
@@ -178,6 +179,8 @@ import { bindMonthlyHints, updateMonthlyHint } from './app/monthly-hint.js'
 import { bindPageTabs, revealInPageTab, selectPageTab } from './shared/page-tabs.js'
 import { classVolatility } from './domain/risk-plan.js'
 import { correlationPresets, defaultClassCorrelations } from './domain/class-correlation.js'
+
+applyTextSize()
 
 bindFinancialLearning(document)
 bindMoneyInputs(document)
@@ -1476,6 +1479,18 @@ document.addEventListener('click', async (event) => {
     return
   }
 
+  const textSizeButton = event.target.closest('[data-text-size]')
+  if (textSizeButton) {
+    // No render: open dialogs, filled forms and focus stay as they are.
+    if (changeTextSize(Number(textSizeButton.dataset.textSize))) {
+      applyTextSize()
+      for (const button of app.querySelectorAll('[data-text-size]')) button.setAttribute('aria-disabled', String(!canChangeTextSize(Number(button.dataset.textSize))))
+      window.dispatchEvent(new Event('resize'))
+    }
+    showToast(`Tamanho da letra: ${textSizeLabel()}.`)
+    return
+  }
+
   if (event.target.closest('[data-toggle-values]')) {
     toggleValues()
     render()
@@ -1936,6 +1951,8 @@ document.addEventListener('click', async (event) => {
     if (!confirmed) return
 
     const result = deleteLocalData()
+    clearTextSize()
+    applyTextSize()
     render()
     showToast(result.success
       ? 'Os dados deste navegador foram apagados.'
