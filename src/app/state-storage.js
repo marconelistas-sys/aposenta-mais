@@ -1,4 +1,4 @@
-import { validBudgetCountry } from '../domain/budget-country.js'
+import { sanitizeBudgetFilterCountries, validBudgetCountry } from '../domain/budget-country.js'
 import { sanitizeCreditCardBill } from '../domain/credit-card-payments.js'
 import { transactionTime } from '../shared/transaction-date.js'
 import { reconcileOwnTransfers } from '../domain/own-transfers.js'
@@ -431,6 +431,8 @@ export function sanitizeStoredState(candidate) {
     version: stateVersion,
     valuesHidden: Boolean(source.valuesHidden),
     reminderEnabled: source.reminderEnabled !== false,
+    budgetFilterCountries: sanitizeBudgetFilterCountries(source.budgetFilterCountries),
+    budgetCurrencyByCountry: source.budgetCurrencyByCountry !== false,
     isDemo: source.isDemo === true || !source.plan,
     lastUpdatedAt: typeof source.lastUpdatedAt === 'string' ? source.lastUpdatedAt : null,
     activeChartRange: ['five', 'ten', 'retirement'].includes(source.activeChartRange)
@@ -511,6 +513,8 @@ export function createExportableState(candidate) {
     version: safe.version,
     valuesHidden: safe.valuesHidden,
     reminderEnabled: safe.reminderEnabled,
+    budgetFilterCountries: safe.budgetFilterCountries,
+    budgetCurrencyByCountry: safe.budgetCurrencyByCountry,
     isDemo: safe.isDemo,
     lastUpdatedAt: safe.lastUpdatedAt,
     activeChartRange: safe.activeChartRange,

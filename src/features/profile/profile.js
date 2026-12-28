@@ -7,10 +7,33 @@ import { syncState } from '../../app/sync-state.js'
 import { escapeHtml, formatUpdateTime } from '../../shared/formatters.js'
 import { icon } from '../../shared/icons.js'
 import { migrationStatus } from '../../domain/migration-review.js'
+import { budgetCountries, sanitizeBudgetFilterCountries } from '../../domain/budget-country.js'
 
 function renderFinappImport() {
   const migration = state.cashFlow.finappMigration
   return `<section class="panel settings-card"><h2>Importar arquivo de outro sistema</h2><p>No modo Adicionar: Não substitui registros existentes nem envia dados para a nuvem. No modo Substituir, remove do plano ativo os registros anteriores, contas, movimentos e cenários, mantendo uma versão de recuperação. Outras contas e a cópia salva da conta não são alteradas.</p><p>Use Completar para combinar os dados do casal: inclui faltantes, conserva edições atuais e não duplica automaticamente possíveis correspondências. Primeiro confira a tabela, depois confirme a aplicação. Exporte um backup e confira o LEIA-ME. Em Adicionar, registros idênticos são ignorados e conflitos bloqueiam a importação. Em Substituir, prevalece o arquivo, sem misturar os cadastros anteriores.</p>${authState.authenticated ? `<form data-finapp-import><label class="form-field"><span>Arquivo aposenta-finapp-import.json</span><input type="file" name="file" accept=".json,application/json" required /></label><label class="form-field"><span>Como importar</span><select name="mode"><option value="complete">Completar faltantes e preservar a conta atual</option><option value="merge">Adicionar e preservar registros existentes</option><option value="replace">Substituir registros pelo finapp</option><option value="horizon">Atualizar somente a idade-alvo do horizonte</option></select></label><div data-finapp-review></div><p data-finapp-status role="status">A prévia identifica a conta, as remoções e as pendências antes de confirmar.</p><button type="submit" class="button button--secondary">Conferir arquivo e importar</button></form>` : '<p>Entre na conta de destino para importar.</p>'}${migration ? `<h3>Revisão da migração</h3><p>Revise idade desejada e mês de aposentadoria, categorias e rendimentos no Plano. Metas anuais são provisões, não pagamentos confirmados. Bens restritos aparecem no gráfico de risco, sem gerar caixa.</p><a href="/plano" data-route>Revisar plano</a> · <a href="/calendario" data-route>Revisar metas</a> · <a href="/riscos" data-route>Revisar bens e gráfico</a><h3>Pendências sem efeito financeiro automático</h3>${(() => { const status = migrationStatus(state); return `<ul>${state.valuesHidden ? '<li>Mostre os valores para consultar os registros e os motivos da importação.</li>' : status.open.map(({ row, index }) => { const detail = migrationReview(row, index); return `<li id="${detail.anchor}" tabindex="-1"><strong>${escapeHtml(detail.label)}</strong><p>${escapeHtml(row.reason)}</p><p>Este registro ficou para revisão naquela importação. Compare com os cadastros atuais antes de incluir valores, para evitar duplicidade.</p><a href="${detail.destination}" data-route>Revisar cadastro de ${escapeHtml(detail.label)}</a> <button type="button" class="button button--secondary" data-resolve-migration="${escapeHtml(row.table)}:${row.id}">Já está no cadastro, marcar como resolvida</button>${!row.record || typeof row.record !== 'object' ? '' : `<details class="disclosure" data-migration-original><summary>Dados originais de ${escapeHtml(detail.label)}</summary><dl>${Object.entries(row.record).map(([key, value]) => `<div><dt>${escapeHtml(key)}</dt><dd>${escapeHtml(String(value))}</dd></div>`).join('')}</dl></details>`}</li>` }).join('') || '<li>Nenhuma pendência aberta.</li>'}</ul>${status.resolved.length && !state.valuesHidden ? `<details class="disclosure"><summary>Pendências resolvidas (${status.resolved.length})</summary><ul>${status.resolved.map(({ row, index, how, note }) => { const detail = migrationReview(row, index); return `<li><strong>${escapeHtml(detail.label)}</strong><p>${escapeHtml(note)}</p>${how === 'manual' ? `<button type="button" class="text-button" data-reopen-migration="${escapeHtml(row.table)}:${row.id}">Reabrir pendência</button>` : ''}</li>` }).join('')}</ul></details>` : ''}` })()}` : ''}</section>`
+}
+
+function renderBudgetCountryPreferences() {
+  const visible = sanitizeBudgetFilterCountries(state.budgetFilterCountries)
+  const automatic = state.budgetCurrencyByCountry !== false
+  // Same order as the selects (shared/select-options.js), with the two generic options last.
+  const generic = ['other', 'unspecified']
+  const countries = Object.entries(budgetCountries).sort(([a, left], [b, right]) => generic.indexOf(a) - generic.indexOf(b) || left.localeCompare(right, 'pt-BR'))
+  return `<section class="panel settings-card" data-budget-country-preferences>
+          <div class="panel__header">
+            <div><p class="eyebrow">ORÇAMENTO</p><h2 id="budget-country-preferences-title" tabindex="-1">Filtro de país</h2></div>
+          </div>
+          <fieldset class="budget-country-choices"><legend>Países no filtro do Orçamento</legend>
+            <p id="budget-country-choices-help">Marque quantos quiser. Todos os países aparece sempre. Tirar um país do filtro não altera nem apaga lançamentos.</p>
+            <div>${countries.map(([code, name]) => `<label class="checkbox-row"><input type="checkbox" data-budget-filter-country="${code}" ${visible.includes(code) ? 'checked' : ''} aria-describedby="budget-country-choices-help" /><span>${name}</span></label>`).join('')}</div>
+          </fieldset>
+          <div class="settings-row">
+            <div class="settings-row__icon">${icon('transfer', 20)}</div>
+            <div><strong>Trocar a moeda ao escolher o país</strong><p id="budget-currency-help">Suíça muda para CHF e Brasil muda para BRL, em todas as telas. Nas outras opções, a moeda continua a mesma.</p></div>
+            <button class="switch ${automatic ? 'is-active' : ''}" type="button" role="switch" aria-checked="${automatic}" aria-describedby="budget-currency-help" data-budget-currency-by-country aria-label="Trocar a moeda ao escolher o país"><span></span></button>
+          </div>
+        </section>`
 }
 
 export function renderProfile() {
@@ -188,6 +211,7 @@ export function renderProfile() {
             <button class="switch ${state.reminderEnabled ? 'is-active' : ''}" type="button" role="switch" aria-checked="${state.reminderEnabled}" data-reminder aria-label="Ativar lembrete mensal"><span></span></button>
           </div>
         </section>
+        ${renderBudgetCountryPreferences()}
         <section class="panel settings-card settings-card--compact">
           <div class="settings-row">
             <div class="settings-row__icon">${icon('help', 20)}</div>

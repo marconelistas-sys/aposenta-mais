@@ -6,6 +6,7 @@ import { planStatementUpdates } from '../domain/statement-batch.js'
 import { linkAssetPurchases, reconcileAssetPurchases, mergeAssets } from '../domain/asset-purchases.js'
 import { linkStatementInvestments, recomputeInvestmentMovements, newInvestmentTarget } from '../domain/statement-investment-movements.js'
 import { cashFlowItemLimit } from '../shared/limits.js'
+import { sanitizeBudgetFilterCountries, validBudgetCountry } from '../domain/budget-country.js'
 import { categoryById } from '../data/cash-flow-categories.js'
 import { defaultPlan } from '../data/mock-plan.js'
 import { sanitizeCurrencyTrends, sanitizeInflationByCurrency, validateAnnualRealReturns } from '../domain/investment-returns.js'
@@ -540,6 +541,22 @@ export function replaceFinancialData(candidate) {
 
 export function toggleReminder() {
   state.reminderEnabled = !state.reminderEnabled
+  saveState({ wealth: false })
+}
+
+// Budget filter preferences, on this device like the reminder. At least one
+// country stays in the filter.
+export function setBudgetFilterCountry(country, visible) {
+  if (!validBudgetCountry(country)) throw new RangeError('País do orçamento inválido.')
+  const current = sanitizeBudgetFilterCountries(state.budgetFilterCountries)
+  const next = visible ? [...current, country] : current.filter(code => code !== country)
+  if (!next.length) throw new RangeError('Mantenha pelo menos um país no filtro.')
+  state.budgetFilterCountries = sanitizeBudgetFilterCountries(next)
+  saveState({ wealth: false })
+}
+
+export function toggleBudgetCurrencyByCountry() {
+  state.budgetCurrencyByCountry = state.budgetCurrencyByCountry === false
   saveState({ wealth: false })
 }
 

@@ -1,5 +1,5 @@
 import { budgetCountryView, budgetCountryState } from './shared/budget-country.js'
-import { validBudgetCountry } from './domain/budget-country.js'
+import { budgetFilterCurrency, validBudgetCountry } from './domain/budget-country.js'
 import { previewInvestmentBalances } from './domain/statement-investment-balances.js'
 import { previewAccountBalances, unlinkedCashItems } from './domain/statement-account-balances.js'
 import { bindPensionImport } from './features/investments/pension-import.js'
@@ -84,6 +84,8 @@ import {
   state,
   toggleValues,
   toggleReminder,
+  setBudgetFilterCountry,
+  toggleBudgetCurrencyByCountry,
   updatePlan,
   updateCashFlow,
   updateCashFlowItem,
@@ -1607,6 +1609,26 @@ document.addEventListener('click', async (event) => {
     return
   }
 
+  if (event.target.closest('[data-configure-budget-countries]')) {
+    await navigate('/perfil')
+    const title = app.querySelector('#budget-country-preferences-title')
+    if (title) {
+      title.closest('details').open = true
+      title.focus({ preventScroll: true })
+      title.scrollIntoView({ block: 'center' })
+    }
+    return
+  }
+  // Updated in place: a full render would close the preferences section.
+  const currencyByCountry = event.target.closest('[data-budget-currency-by-country]')
+  if (currencyByCountry) {
+    toggleBudgetCurrencyByCountry()
+    currencyByCountry.classList.toggle('is-active', state.budgetCurrencyByCountry)
+    currencyByCountry.setAttribute('aria-checked', String(state.budgetCurrencyByCountry))
+    showToast(state.budgetCurrencyByCountry ? 'A moeda acompanha o país escolhido no Orçamento.' : 'A moeda não muda mais ao escolher o país.')
+    return
+  }
+
   const nextInvestmentStep = event.target.closest('[data-next-investment-step]')
   if (nextInvestmentStep) {
     const form = nextInvestmentStep.closest('[data-investment-form]')
@@ -2060,8 +2082,28 @@ document.addEventListener('change', async (event) => {
     const value = event.target.value
     if (value !== 'all' && !validBudgetCountry(value)) return
     budgetCountryView.selected = value
+    const previousCurrency = state.currency
+    const currency = budgetFilterCurrency(value, state)
+    // A currency change drops the exchange-rate trends typed by the person.
+    // A filter must not do that silently.
+    if (currency && (!state.plan.currencyTrends || window.confirm(`Trocar a moeda de ${previousCurrency} para ${currency} apaga a tendência cambial que você informou na Carteira. Trocar a moeda? Se cancelar, o filtro de país vale e a moeda continua ${previousCurrency}.`))) {
+      setCurrency(currency)
+      reapplyMarketAssumptions()
+    }
     render()
     app.querySelector('[data-budget-country]')?.focus({ preventScroll: true })
+    if (state.currency !== previousCurrency) showToast(`Moeda alterada de ${previousCurrency} para ${state.currency} em todas as telas.`)
+    return
+  }
+  if (event.target.matches('[data-budget-filter-country]')) {
+    const { budgetFilterCountry: country } = event.target.dataset
+    try {
+      setBudgetFilterCountry(country, event.target.checked)
+      if (!event.target.checked && budgetCountryView.selected === country) budgetCountryView.selected = 'all'
+    } catch (error) {
+      event.target.checked = true
+      showToast(error.message)
+    }
     return
   }
   const budgetFilters = event.target.closest('[data-budget-filters]')
