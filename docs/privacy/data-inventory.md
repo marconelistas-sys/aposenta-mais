@@ -26,6 +26,7 @@ O Supabase processa identidade, autenticação e a cópia financeira autorizada 
 
 - Atual: `aposenta-plus-state-v9`.
 - Legadas durante migração: `aposenta-plus-state-v8`, `aposenta-plus-state-v7`, `aposenta-plus-state-v6`, `aposenta-plus-state-v5`, `aposenta-plus-state-v4`, `aposenta-plus-state-v3`, `aposenta-plus-state-v2` e `aposenta-plus-state-v1`.
+- Tamanho da letra: `aposenta-plus-text-size-v1`. Preferência deste navegador, sem dado pessoal. Não entra na cópia remota e é removida na exclusão local.
 - Marcador técnico sem dados financeiros: `aposenta-plus-deleted-v1`. Mantém a tela vazia após a exclusão até o usuário escolher carregar a demonstração.
 
 O protótipo não coleta nome civil, CPF, dados do Meu INSS ou dados por API do Open Finance. O importador lê o TXT no navegador, mostra a prévia e persiste apenas os lançamentos confirmados. A senha passa pelo backend, que a encaminha ao Supabase Auth sem persistir ou registrar seu conteúdo no código atual.

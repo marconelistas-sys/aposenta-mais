@@ -40,7 +40,7 @@ function sparkline(rows, key, tone, focusRow = rows.at(-1)) {
   const y = value => 74 - (value - low) / range * 60
   const focusIndex = Math.max(0, rows.indexOf(focusRow))
   const points = rows.map((row, index) => `${x(index).toFixed(2)},${y(row[key]).toFixed(2)}`).join(' ')
-  return `<svg class="cockpit-sparkline" viewBox="0 0 240 92" aria-hidden="true" focusable="false"><line x1="12" x2="228" y1="${y(0)}" y2="${y(0)}" stroke="#64748b" stroke-dasharray="3 3"/><polyline points="${points}" fill="none" stroke="${colors[tone]}" stroke-width="3" stroke-linejoin="round"/><circle cx="${x(focusIndex)}" cy="${y(rows[focusIndex][key])}" r="4" fill="${colors[tone]}"/><text x="12" y="89" fill="#475569" font-size="10">${escapeHtml(rows[0].year)}</text><text x="228" y="89" fill="#475569" font-size="10" text-anchor="end">${escapeHtml(rows.at(-1).year)}</text></svg>`
+  return `<svg class="cockpit-sparkline" viewBox="0 0 240 92" aria-hidden="true" focusable="false"><line x1="12" x2="228" y1="${y(0)}" y2="${y(0)}" stroke="#64748b" stroke-dasharray="3 3"/><polyline points="${points}" fill="none" stroke="${colors[tone]}" stroke-width="3" stroke-linejoin="round"/><circle cx="${x(focusIndex)}" cy="${y(rows[focusIndex][key])}" r="4" fill="${colors[tone]}"/><text x="12" y="89" fill="#475569" style="font-size:calc(10px * var(--text-scale))">${escapeHtml(rows[0].year)}</text><text x="228" y="89" fill="#475569" style="font-size:calc(10px * var(--text-scale))" text-anchor="end">${escapeHtml(rows.at(-1).year)}</text></svg>`
 }
 
 // One continuous bar for the whole horizon. When a closing fails, the bar changes colour from the
@@ -51,12 +51,12 @@ function horizonStrip(model) {
   const failureIndex = model.firstFailure ? model.rows.indexOf(model.firstFailure) : -1
   const base = model.complete ? 'good' : 'caution'
   const segment = (state, from, to) => to - from <= 0 ? '' : `<rect data-horizon-segment="${state}" x="${(left + from).toFixed(2)}" y="26" width="${(to - from).toFixed(2)}" height="28" fill="${colors[state === 'failure' ? 'danger' : base]}"/>`
-  const labels = `<text x="${left}" y="80" fill="#475569" font-size="11">${escapeHtml(model.rows[0].year)}</text><text x="${left + span}" y="80" text-anchor="end" fill="#475569" font-size="11">${escapeHtml(model.last.year)}</text>`
+  const labels = `<text x="${left}" y="80" fill="#475569" style="font-size:calc(11px * var(--text-scale))">${escapeHtml(model.rows[0].year)}</text><text x="${left + span}" y="80" text-anchor="end" fill="#475569" style="font-size:calc(11px * var(--text-scale))">${escapeHtml(model.last.year)}</text>`
   if (failureIndex < 0) return `<svg class="cockpit-horizon" viewBox="0 0 240 92" aria-hidden="true" focusable="false">${segment('covered', 0, span)}${labels}</svg>`
   const split = failureIndex / years * span
   const anchor = split < 24 ? 'start' : split > span - 24 ? 'end' : 'middle'
   const labelX = anchor === 'start' ? left : anchor === 'end' ? left + span : left + split
-  const marker = `<g data-horizon-marker="${escapeHtml(model.firstFailure.year)}"><line x1="${(left + split).toFixed(2)}" x2="${(left + split).toFixed(2)}" y1="20" y2="60" stroke="#0f172a" stroke-width="2"/><text x="${labelX.toFixed(2)}" y="14" text-anchor="${anchor}" fill="#0f172a" font-size="11" font-weight="600">${escapeHtml(model.firstFailure.year)}</text></g>`
+  const marker = `<g data-horizon-marker="${escapeHtml(model.firstFailure.year)}"><line x1="${(left + split).toFixed(2)}" x2="${(left + split).toFixed(2)}" y1="20" y2="60" stroke="#0f172a" stroke-width="2"/><text x="${labelX.toFixed(2)}" y="14" text-anchor="${anchor}" fill="#0f172a" style="font-size:calc(11px * var(--text-scale))" font-weight="600">${escapeHtml(model.firstFailure.year)}</text></g>`
   return `<svg class="cockpit-horizon" viewBox="0 0 240 92" aria-hidden="true" focusable="false">${segment('covered', 0, split)}${segment('failure', split, span)}${marker}${labels}</svg>`
 }
 

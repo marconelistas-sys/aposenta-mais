@@ -1,3 +1,4 @@
+import { canChangeTextSize } from './text-size.js'
 import { state } from './state.js'
 import { icon } from '../shared/icons.js'
 import { authState } from './auth-state.js'
@@ -29,7 +30,13 @@ function navigationLink(item, pathname, mobile = false) {
 function fullNavigation(pathname) {
   const current = [...navigation, ...additionalNavigation].find(item => item.href === pathname)
   const group = (title, items) => `<section><h2>${title}</h2>${items.map(item => `<a href="${navigationHref(item)}" data-route ${item.href === pathname ? 'aria-current="page"' : ''}>${icon(item.icon, 20)}<span>${item.label}</span>${item.href === pathname ? '<small>Atual</small>' : ''}</a>`).join('')}</section>`
-  return `<details class="navigation-menu" data-navigation-menu><summary aria-label="Menu de navegação">${icon('menu', 22)}<span>Menu</span></summary><nav class="navigation-menu-panel" aria-label="Todas as telas"><p>Você está em: <strong>${current?.label || 'Planejamento'}</strong></p><div class="navigation-menu-groups">${groupedNavigation().map(item => group(item.title, item.items)).join('')}</div></nav></details>`
+  return `<details class="navigation-menu" data-navigation-menu><summary aria-label="Menu de navegação">${icon('menu', 22)}<span>Menu</span></summary><nav class="navigation-menu-panel" aria-label="Todas as telas"><p>Você está em: <strong>${current?.label || 'Planejamento'}</strong></p>${textSizeControl()}<div class="navigation-menu-groups">${groupedNavigation().map(item => group(item.title, item.items)).join('')}</div></nav></details>`
+}
+
+// Shown beside the currency; on phones, inside the menu panel. CSS keeps only one visible.
+export function textSizeControl() {
+  const button = (step, text, label) => `<button type="button" data-text-size="${step}" aria-label="${label}" title="${label}" aria-disabled="${!canChangeTextSize(step)}"><span aria-hidden="true">${text}</span></button>`
+  return `<div class="text-size-control" role="group" aria-label="Tamanho da letra"><span class="text-size-control__label" aria-hidden="true">Tamanho da letra</span>${button(-1, 'A−', 'Diminuir letra')}${button(1, 'A+', 'Aumentar letra')}</div>`
 }
 
 export function logo() {
@@ -71,6 +78,7 @@ export function appLayout(content, pathname) {
               ${Object.values(currencies).sort((a, b) => a.code.localeCompare(b.code)).map(currency => `<option value="${currency.code}" ${state.currency === currency.code ? 'selected' : ''}>${currency.code}</option>`).join('')}
             </select>
           </label>
+          ${textSizeControl()}
           <button type="button" class="icon-button" data-close-local aria-label="Fechar plano local" title="Fechar plano local">${icon('lock', 20)}</button>
           <button
             class="icon-button values-toggle"

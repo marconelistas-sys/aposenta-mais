@@ -61,13 +61,13 @@ body {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--text-scale));
   font-weight: 600;
 }
 
 .metric-row dd {
   padding-left: 42px;
-  font-size: 22px;
+  font-size: calc(22px * var(--text-scale));
   letter-spacing: -0.01em;
 }
 
@@ -104,12 +104,12 @@ body {
   gap: 8px;
   margin-top: 10px;
   color: var(--color-ink-soft);
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale));
 }
 
 .retirement-income-strip__pct {
   color: var(--color-green);
-  font-size: 18px;
+  font-size: calc(18px * var(--text-scale));
   font-variant-numeric: tabular-nums;
 }
 
@@ -134,7 +134,7 @@ body {
   padding: 10px 12px;
   border-radius: 10px;
   background: var(--color-surface-2);
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--text-scale));
 }
 .retirement-income-strip__meta .inline-info[open] { flex-basis: 100%; }
 .retirement-income-strip__meta .inline-info[open] > summary { margin-left: auto; }
@@ -171,7 +171,7 @@ body {
 .plan-sustainability--incomplete .plan-sustainability__icon { color: var(--color-warning); }
 .plan-sustainability .eyebrow { margin-bottom: 2px; color: var(--color-ink-soft); }
 .plan-sustainability h2 { margin-block: 0 .35rem; font-size: var(--text-xl); }
-.plan-sustainability > p:not(.eyebrow) { margin-block: .35rem; color: var(--color-ink-soft); font-size: .92rem; }
+.plan-sustainability > p:not(.eyebrow) { margin-block: .35rem; color: var(--color-ink-soft); font-size: calc(.92rem * var(--text-scale)); }
 
 @media (max-width: 560px) {
   .plan-sustainability { padding: 62px var(--space-5) var(--space-5); }
@@ -195,7 +195,7 @@ body {
 
 .cockpit-instrument .cockpit-kicker {
   color: var(--color-ink-muted);
-  font-size: .68rem;
+  font-size: calc(.68rem * var(--text-scale));
   letter-spacing: .08em;
 }
 
@@ -241,9 +241,9 @@ body {
   color: var(--color-ink);
 }
 
-.cockpit-instrument .cockpit-caption { color: var(--color-ink-muted); font-size: .78rem; }
+.cockpit-instrument .cockpit-caption { color: var(--color-ink-muted); font-size: calc(.78rem * var(--text-scale)); }
 
-.cockpit-info { margin: .2rem 0 .6rem; font-size: .76rem; }
+.cockpit-info { margin: .2rem 0 .6rem; font-size: calc(.76rem * var(--text-scale)); }
 .cockpit-info > summary {
   display: inline-flex;
   align-items: center;
@@ -256,7 +256,7 @@ body {
 .cockpit-info > summary::-webkit-details-marker { display: none; }
 .cockpit-info > summary:hover,
 .cockpit-info[open] > summary { color: var(--color-brand); }
-.cockpit-info .cockpit-note { margin: .25rem 0 0; padding: .55rem .65rem; border-radius: 8px; background: var(--color-surface-2); font-size: .76rem; }
+.cockpit-info .cockpit-note { margin: .25rem 0 0; padding: .55rem .65rem; border-radius: 8px; background: var(--color-surface-2); font-size: calc(.76rem * var(--text-scale)); }
 
 .cockpit-link {
   display: inline-flex;
@@ -312,8 +312,8 @@ body {
   background: var(--color-surface);
   box-shadow: var(--shadow-raised);
   color: var(--color-ink-soft);
-  font-size: .8rem;
-  line-height: 1.5;
+  font-size: calc(.8rem * var(--text-scale));
+  line-height: calc(1.5 * var(--line-scale));
 }
 
 .planning-chart-legend button[aria-pressed="true"] { border-color: var(--color-border-strong); }
@@ -408,7 +408,7 @@ body {
   height: 17px;
   border: 1.6px solid currentColor;
   border-radius: 50%;
-  font-size: 11px;
+  font-size: calc(11px * var(--text-scale));
   font-weight: 800;
   font-family: Georgia, serif;
   line-height: 1;
@@ -429,7 +429,7 @@ body {
   background: var(--color-surface-2);
 }
 .simulation-result__metrics > div > .metric-glyph { grid-row: 1 / span 2; }
-.simulation-result__metrics strong { font-size: 15px; font-variant-numeric: tabular-nums; }
+.simulation-result__metrics strong { font-size: calc(15px * var(--text-scale)); font-variant-numeric: tabular-nums; }
 
 /* Cockpit links use the brand colour everywhere. */
 .cockpit-instrument a.cockpit-link { color: var(--color-brand); }
@@ -441,24 +441,24 @@ body {
     background: rgb(255 255 255 / 94%);
     box-shadow: 0 12px 32px rgb(23 36 59 / 14%);
   }
-  .mobile-nav__link { color: var(--color-ink-muted); font-size: 10px; }
+  .mobile-nav__link { color: var(--color-ink-muted); font-size: calc(10px * var(--text-scale)); }
   .mobile-nav__link.is-active { color: var(--color-brand); background: var(--color-brand-soft); }
 
   .metric-row > div { padding-inline: 10px; }
-  .metric-row dd { padding-left: 0; font-size: 19px; }
+  .metric-row dd { padding-left: 0; font-size: calc(19px * var(--text-scale)); }
   .metric-row dt { gap: 8px; }
   .metric-glyph { flex-basis: 28px; width: 28px; height: 28px; padding: 6px; }
 }
 
 /* Foreign-currency balances: native value first, plan equivalent below. */
-.investment-converted { display: block; margin-top: 2px; color: var(--color-ink-muted); font-size: 12px; font-weight: 500; }
-.investment-card dd > small { display: block; margin-top: 2px; color: var(--color-ink-muted); font-size: 12px; font-weight: 500; }
+.investment-converted { display: block; margin-top: 2px; color: var(--color-ink-muted); font-size: calc(12px * var(--text-scale)); font-weight: 500; }
+.investment-card dd > small { display: block; margin-top: 2px; color: var(--color-ink-muted); font-size: calc(12px * var(--text-scale)); font-weight: 500; }
 
 /* Patrimônio: liquidity, classes and currencies side by side when there is room. */
 @media (min-width: 1100px) {
   .wealth-grid { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); }
 }
-.wealth-native { display: block; color: var(--color-ink-muted); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.wealth-native { display: block; color: var(--color-ink-muted); font-size: calc(12px * var(--text-scale)); font-weight: 600; font-variant-numeric: tabular-nums; }
 .wealth-ranking__value .wealth-native { text-align: right; }
 
 /* Shared control states and restrained status surfaces. */
@@ -527,7 +527,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--color-brand); 
 .statement-mapping__grid .form-field { align-content: start; }
 .statement-mapping__grid .form-field small {
   color: var(--color-ink-soft);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   overflow-wrap: anywhere;
 }
 .statement-mapping-status {
@@ -536,5 +536,5 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--color-brand); 
   border-radius: var(--radius-sm);
   color: var(--color-info);
   background: var(--color-info-soft);
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale));
 }

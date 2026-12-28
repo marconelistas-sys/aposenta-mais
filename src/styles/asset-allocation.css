@@ -6,12 +6,12 @@
 .asset-allocation-slice { stroke: white; stroke-width: 1; cursor: pointer; }
 .asset-allocation-slice:hover, .asset-allocation-slice:focus-visible { stroke: var(--color-ink); stroke-width: 3; outline: none; }
 .asset-allocation-chart figcaption { display: grid; gap: 5px; }
-.asset-allocation-chart figcaption strong { font-size: 1.3rem; overflow-wrap: anywhere; }
-.asset-allocation-chart figcaption small, .asset-allocation-method, .asset-allocation-updated { color: var(--color-ink-soft); font-size: .82rem; line-height: 1.6; }
-.asset-allocation-instruction { margin: 0 0 12px; font-size: .9rem; }
+.asset-allocation-chart figcaption strong { font-size: calc(1.3rem * var(--text-scale)); overflow-wrap: anywhere; }
+.asset-allocation-chart figcaption small, .asset-allocation-method, .asset-allocation-updated { color: var(--color-ink-soft); font-size: calc(.82rem * var(--text-scale)); line-height: calc(1.6 * var(--line-scale)); }
+.asset-allocation-instruction { margin: 0 0 12px; font-size: calc(.9rem * var(--text-scale)); }
 .asset-allocation-table-scroll { overflow-x: auto; max-width: 100%; }
-.asset-allocation-table { width: 100%; border-collapse: collapse; font-size: .86rem; }
-.asset-allocation-table th, .asset-allocation-table td { padding: 12px 10px; border-bottom: 1px solid var(--color-border); vertical-align: top; }
+.asset-allocation-table { width: 100%; border-collapse: collapse; font-size: calc(.86rem * var(--text-scale)); }
+.asset-allocation-table th, .asset-allocation-table td { padding: 8px 10px; border-bottom: 1px solid var(--color-border); vertical-align: top; }
 .asset-allocation-table thead th { color: var(--color-ink-soft); font-weight: 500; white-space: nowrap; }
 .asset-allocation-table th:first-child { text-align: left; }
 .asset-allocation-table td, .asset-allocation-table th:not(:first-child) { text-align: right; white-space: nowrap; }
@@ -20,7 +20,7 @@
 .asset-allocation-swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin: 0 6px 0 2px; }
 .asset-allocation-holdings { list-style: none; padding: 8px 0 0; margin: 0; min-width: 190px; }
 .asset-allocation-holdings li { display: grid; gap: 3px; margin: 0 0 12px; font-weight: 400; overflow-wrap: anywhere; }
-.asset-allocation-holdings small { font-size: .8rem; color: var(--color-ink-soft); }
+.asset-allocation-holdings small { font-size: calc(.8rem * var(--text-scale)); color: var(--color-ink-soft); }
 .asset-allocation-class { display: flex; gap: 8px; align-items: flex-start; }
 .asset-allocation-class__pick { flex: none; width: 18px; height: 18px; margin: 7px 0 0; cursor: pointer; }
 span.asset-allocation-class__pick { cursor: default; }
@@ -32,12 +32,12 @@ span.asset-allocation-class__pick { cursor: default; }
 .allocation-calculator__result { min-width: 0; flex: 1 1 260px; }
 .allocation-calculator__result p { margin: 0; }
 .allocation-calculator__total { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
-.allocation-calculator__total span { color: var(--color-ink-soft); font-size: .86rem; }
-.allocation-calculator__total strong { font-size: 1.25rem; overflow-wrap: anywhere; }
-.allocation-calculator__detail, .allocation-calculator__empty { margin-top: 4px; color: var(--color-ink-soft); font-size: .84rem; line-height: 1.5; }
+.allocation-calculator__total span { color: var(--color-ink-soft); font-size: calc(.86rem * var(--text-scale)); }
+.allocation-calculator__total strong { font-size: calc(1.25rem * var(--text-scale)); overflow-wrap: anywhere; }
+.allocation-calculator__detail, .allocation-calculator__empty { margin-top: 4px; color: var(--color-ink-soft); font-size: calc(.84rem * var(--text-scale)); line-height: calc(1.5 * var(--line-scale)); }
 .allocation-calculator__actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .allocation-calculator__actions .button { min-height: 36px; padding-block: 6px; }
-.asset-allocation-reading { margin-top: var(--space-5); font-weight: 500; line-height: 1.6; }
+.asset-allocation-reading { margin-top: var(--space-5); font-weight: 500; line-height: calc(1.6 * var(--line-scale)); }
 @media (min-width: 1181px) { .wealth-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 800px) {
   .asset-allocation-layout { grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }
