@@ -36,7 +36,7 @@ test('filters stay in view state only and reset when changing accounts', () => {
   assert.equal(budgetOwnerView.selected, 'spouse')
   assert.equal(JSON.stringify(state), before)
   resetBudgetEntriesView()
-  assert.deepEqual(budgetEntriesView, { search: '', period: 'active', type: 'all', recordKind: 'all' })
+  assert.deepEqual(budgetEntriesView, { search: '', period: 'active', type: 'all', recordKind: 'all', sort: 'registered' })
   assert.equal(budgetOwnerView.selected, 'all')
 })
 

@@ -28,7 +28,7 @@ import { categoriesForType, categoryById } from '../../data/cash-flow-categories
 import { newAssetTargets } from '../../domain/asset-purchases.js'
 
 import { renderCashFlowTimeline } from './timeline.js'
-import { budgetEntriesView, filterBudgetEntries } from './budget-entries-view.js'
+import { budgetEntriesView, budgetSortLabels, filterBudgetEntries, sortBudgetEntries, visibleBudgetSort } from './budget-entries-view.js'
 import { renderBudgetListTotal } from './budget-list-total.js'
 import { expenseCategoryOptions } from '../plan/annual-planning.js'
 import { goalPriorities, goalPriorityLabels, defaultGoalPriority } from '../../domain/goals-planning.js'
@@ -787,7 +787,7 @@ function budgetEntriesResult() {
 }
 
 export function renderBudgetEntryResults(result = budgetEntriesResult()) {
-  const items = filterBudgetEntries(result.convertedItems)
+  const items = sortBudgetEntries(filterBudgetEntries(result.convertedItems), visibleBudgetSort(state.valuesHidden), state)
   const period = budgetEntriesView.period === 'all' ? 'Todos os períodos' : `Vigentes em ${monthLabel(state.cashFlow.referenceMonth)}`
   return `<div class="budget-list-context"><h2 id="cash-items-title">${period}</h2><p role="status">${items.length} de ${result.convertedItems.length} lançamentos exibidos</p><button type="button" class="budget-category-entry-link" data-show-budget-expense-pies>Ver gastos por categoria</button></div>
     ${renderBudgetListTotal(items, budgetEntriesView, { month: state.cashFlow.referenceMonth, currency: state.currency, valuesHidden: state.valuesHidden })}
@@ -827,9 +827,10 @@ export function renderBudgetEntries(statementReview = null) {
         <label class="form-field"><span>Tipo</span><select name="type">${options({ all: 'Receitas e despesas', income: 'Receitas', expense: 'Despesas' }, budgetEntriesView.type)}</select></label>
         <label class="form-field"><span>Registro</span><select name="recordKind">${options({ all: 'Planejados e realizados', planned: 'Planejados', actual: 'Realizados' }, budgetEntriesView.recordKind)}</select></label>
         <label class="form-field"><span>Titularidade</span><select name="owner">${options({ all: 'Todas as titularidades', ...householdOwners }, budgetOwnerView.selected)}</select></label>
+        <label class="form-field"><span>Ordenar por</span><select name="sort" data-option-order="original">${Object.entries(budgetSortLabels).map(([value, label]) => `<option value="${value}" ${visibleBudgetSort(state.valuesHidden) === value ? 'selected' : ''} ${state.valuesHidden && ['highest', 'lowest'].includes(value) ? 'disabled' : ''}>${label}</option>`).join('')}</select></label>
         <div class="budget-filter-actions"><button class="button button--secondary" type="submit">Buscar</button><button type="button" class="button button--secondary" data-reset-budget-filters>Limpar e ver todos</button></div>
       </form>
-      <p class="budget-list-hint">Os filtros mudam apenas a lista e o total dela. Na lista, os valores são por ocorrência, na moeda original. Registros anuais mostram o valor anual. Metas, calendário e consórcios mostram os lançamentos gerados para o mês de referência.</p>
+      <p class="budget-list-hint">Os filtros mudam apenas a lista e o total dela. Na lista, os valores são por ocorrência, na moeda original. Registros anuais mostram o valor anual. A ordem por valor compara o valor mensal em ${state.currency}. Metas, calendário e consórcios mostram os lançamentos gerados para o mês de referência.</p>
       <div data-budget-results>${renderBudgetEntryResults(result)}</div>
       <p class="budget-capacity">${state.cashFlow.items.length} de ${cashFlowItemLimit.toLocaleString('pt-BR')} registros no cadastro manual e importado.${state.cashFlow.items.length >= cashFlowItemLimit ? ' Limite atingido. Edite um registro existente ou exclua um que não seja mais necessário.' : ''}</p>
     </section>

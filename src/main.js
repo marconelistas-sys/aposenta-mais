@@ -1209,8 +1209,10 @@ document.addEventListener('click', async (event) => {
     return
   }
   if (event.target.closest('[data-reset-budget-filters]')) {
+    // The order is not a filter, so clearing the filters keeps it.
+    const { sort } = budgetEntriesView
     resetBudgetEntriesView()
-    budgetEntriesView.period = 'all'
+    Object.assign(budgetEntriesView, { period: 'all', sort })
     render()
     app.querySelector('[data-budget-filters] [name="search"]')?.focus({ preventScroll: true })
     return
