@@ -2,6 +2,8 @@ import { inspectStatementText } from './statement-import.js'
 import { parsePdfStatement } from './pdf-statement.js'
 import { isPensionStatement, parsePensionBalance } from './pension-balance-import.js'
 import { isInterStatement, parseInterStatement } from './inter-statement.js'
+import { readXlsxSheet } from './xlsx-file.js'
+import { parseBbXlsxStatement } from './bb-xlsx-statement.js'
 
 // Retain coordinates so the debit and credit columns remain distinct.
 export function pdfTextLines(items) {
@@ -24,9 +26,10 @@ export function pdfTextLines(items) {
 export async function readStatementFile(file, options = {}) {
   if (!file || !file.size || file.size > 1024 * 1024) throw new TypeError('Selecione um arquivo de até 1 MB.')
   let text, sourceAccount, format, period, internalTransferReferences, creditCardBill, investmentBalances, accountBalances
+  const xlsx = /\.xlsx$/i.test(file.name) || file.type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
   const pdf = /\.pdf$/i.test(file.name) || file.type === 'application/pdf'
-  const rawText = pdf ? await readPdfText(file) : await readText(file)
-  if (isPensionStatement(rawText)) {
+  const rawText = xlsx ? '' : pdf ? await readPdfText(file) : await readText(file)
+  if (!xlsx && isPensionStatement(rawText)) {
     const snapshot = parsePensionBalance(rawText)
     return { text: rawText, inspection: {
       format: 'bvk', sourceAccount: snapshot.sourceAccount,
@@ -36,8 +39,8 @@ export async function readStatementFile(file, options = {}) {
     } }
   }
   const inter = !pdf && isInterStatement(rawText)
-  if (pdf || inter) {
-    const parsed = inter ? parseInterStatement(rawText) : parsePdfStatement(rawText)
+  if (xlsx || pdf || inter) {
+    const parsed = xlsx ? parseBbXlsxStatement((await readXlsxSheet(new Uint8Array(await file.arrayBuffer()))).rows) : inter ? parseInterStatement(rawText) : parsePdfStatement(rawText)
     text = parsed.text
     sourceAccount = parsed.sourceAccount
     format = parsed.format
