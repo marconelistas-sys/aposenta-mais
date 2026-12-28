@@ -29,6 +29,7 @@ import { newAssetTargets } from '../../domain/asset-purchases.js'
 
 import { renderCashFlowTimeline } from './timeline.js'
 import { budgetEntriesView, filterBudgetEntries } from './budget-entries-view.js'
+import { renderBudgetListTotal } from './budget-list-total.js'
 import { expenseCategoryOptions } from '../plan/annual-planning.js'
 import { goalPriorities, goalPriorityLabels, defaultGoalPriority } from '../../domain/goals-planning.js'
 import { pageTabState, renderTabbedPanels } from '../../shared/page-tabs.js'
@@ -789,6 +790,7 @@ export function renderBudgetEntryResults(result = budgetEntriesResult()) {
   const items = filterBudgetEntries(result.convertedItems)
   const period = budgetEntriesView.period === 'all' ? 'Todos os períodos' : `Vigentes em ${monthLabel(state.cashFlow.referenceMonth)}`
   return `<div class="budget-list-context"><h2 id="cash-items-title">${period}</h2><p role="status">${items.length} de ${result.convertedItems.length} lançamentos exibidos</p><button type="button" class="budget-category-entry-link" data-show-budget-expense-pies>Ver gastos por categoria</button></div>
+    ${renderBudgetListTotal(items, budgetEntriesView, { month: state.cashFlow.referenceMonth, currency: state.currency, valuesHidden: state.valuesHidden })}
     ${items.length ? cashFlowItems({ convertedItems: items }) : `<div class="budget-empty"><h3>${result.convertedItems.length ? 'Nenhum lançamento encontrado' : 'Seu orçamento ainda não tem lançamentos'}</h3><p>${result.convertedItems.length ? 'Tente outra busca ou use Todos os períodos para consultar registros encerrados, futuros ou sem data.' : 'Adicione sua primeira receita ou despesa para organizar o orçamento.'}</p>${result.convertedItems.length ? '<button type="button" class="button button--secondary" data-reset-budget-filters>Limpar e ver todos</button>' : '<button type="button" class="button button--primary" data-new-cash-item>Adicionar lançamento</button>'}</div>`}`
 }
 
@@ -827,7 +829,7 @@ export function renderBudgetEntries(statementReview = null) {
         <label class="form-field"><span>Titularidade</span><select name="owner">${options({ all: 'Todas as titularidades', ...householdOwners }, budgetOwnerView.selected)}</select></label>
         <div class="budget-filter-actions"><button class="button button--secondary" type="submit">Buscar</button><button type="button" class="button button--secondary" data-reset-budget-filters>Limpar e ver todos</button></div>
       </form>
-      <p class="budget-list-hint">Os filtros mudam apenas a lista. Valores por ocorrência, na moeda original. Registros anuais mostram o valor anual. Metas, calendário e consórcios mostram os lançamentos gerados para o mês de referência.</p>
+      <p class="budget-list-hint">Os filtros mudam apenas a lista e o total dela. Na lista, os valores são por ocorrência, na moeda original. Registros anuais mostram o valor anual. Metas, calendário e consórcios mostram os lançamentos gerados para o mês de referência.</p>
       <div data-budget-results>${renderBudgetEntryResults(result)}</div>
       <p class="budget-capacity">${state.cashFlow.items.length} de ${cashFlowItemLimit.toLocaleString('pt-BR')} registros no cadastro manual e importado.${state.cashFlow.items.length >= cashFlowItemLimit ? ' Limite atingido. Edite um registro existente ou exclua um que não seja mais necessário.' : ''}</p>
     </section>

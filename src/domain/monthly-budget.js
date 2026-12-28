@@ -85,3 +85,27 @@ function monthlyBudget(state, month, cashFlow) {
   }
   return period
 }
+
+// Totals of a filtered list, for the same month and with the same inclusion
+// rules as buildMonthlyBudget: without filters both give the same numbers.
+// Planned and actual stay apart, since adding them would count a bill twice.
+// Listed entries that do not count in the month are reported by reason.
+export function totalBudgetEntries(convertedItems) {
+  const totals = {
+    planned: emptyTotals(), actual: emptyTotals(),
+    excluded: { count: 0, outsideMonth: 0, undated: 0, outsideBudget: 0 }
+  }
+  for (const item of convertedItems) {
+    if (!item.isIncluded) {
+      const reason = item.frequency === 'occasional' && !item.startDate ? 'undated' : item.isActive ? 'outsideBudget' : 'outsideMonth'
+      totals.excluded.count++
+      totals.excluded[reason]++
+      continue
+    }
+    const total = totals[item.recordKind]
+    total[item.type === 'income' ? 'income' : 'expenses'] += item.convertedAmount / (item.frequency === 'annual' ? 12 : 1)
+    total.count++
+  }
+  for (const kind of ['planned', 'actual']) totals[kind].balance = totals[kind].income - totals[kind].expenses
+  return totals
+}
