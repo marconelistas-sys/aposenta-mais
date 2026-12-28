@@ -751,20 +751,31 @@ form[data-compare-analyses] { display: flex; flex-wrap: wrap; gap: 1rem; align-i
 .budget-list-total__notes { display: grid; gap: .4rem; color: var(--color-ink-soft); font-size: .8rem; line-height: 1.5; }
 .budget-list-total__notes p { margin: 0; }
 .budget-list-total__notes strong { color: var(--color-ink); font-size: 1rem; }
-.budget-workspace .cash-item-list { margin-top: 1rem; }
-.budget-workspace .cash-item { grid-template-columns: auto minmax(0, 1fr) minmax(150px, 220px) auto; padding: 1rem; gap: 1rem; }
+.budget-workspace .cash-item-list { margin-top: 1rem; gap: 6px; }
+/* Two text lines per entry. The second line is also the control that opens the details. */
+.budget-workspace .cash-item { grid-template-columns: auto minmax(0, 1fr) minmax(150px, 220px) 92px; gap: var(--space-1) var(--space-3); padding: 6px var(--space-3); }
 .budget-workspace .cash-item.is-inactive { opacity: 1; background: var(--color-surface-muted, #f7f6f5); }
-.budget-workspace .cash-item__identity, .budget-workspace .cash-item__amount { min-width: 0; }
+.budget-workspace .cash-item__identity, .budget-workspace .cash-item__amount { min-width: 0; line-height: 1.4; }
 .budget-workspace .cash-item__amount { grid-column: auto; grid-row: auto; }
-.budget-workspace .cash-item__actions { grid-row: auto; flex-direction: row; }
-.budget-workspace .cash-item__identity strong { font-size: .95rem; overflow-wrap: anywhere; }
-.budget-workspace .cash-item__identity span { font-size: .8rem; line-height: 1.5; margin-top: .25rem; }
+.budget-workspace .cash-item__actions { grid-row: auto; flex-direction: row; justify-content: flex-end; gap: var(--space-1); }
+.budget-workspace .cash-item__identity > strong { font-size: .95rem; overflow-wrap: anywhere; }
+.budget-workspace .cash-item__identity > span, .cash-item__card-payment { font-size: .8rem; line-height: 1.5; }
 .budget-workspace .cash-item__amount strong { font-size: 1rem; }
 .budget-workspace .cash-item__amount span { font-size: .8rem; }
-.budget-workspace .cash-item__type { font-size: .75rem; }
-.budget-workspace .cash-item__edit, .budget-workspace .cash-item__actions a { min-height: 44px; display: inline-flex; align-items: center; font-size: .8rem; padding: .5rem .6rem; }
-.budget-item-details { margin-top: .35rem; font-size: .8rem; line-height: 1.5; }
-.budget-item-details summary { cursor: pointer; padding-block: .4rem; }
+.budget-workspace .cash-item__amount strong .money-value { color: inherit; font-size: inherit; }
+.budget-workspace .cash-item__amount :is(strong, span) .money-value { display: inline-block; vertical-align: bottom; }
+.budget-workspace .cash-item__type { width: 32px; min-width: 32px; height: 32px; }
+.budget-workspace .cash-item__edit, .budget-workspace .cash-item__actions a { min-height: 44px; display: inline-flex; align-items: center; font-size: .8rem; line-height: 1.3; }
+.budget-workspace .cash-item__edit[data-edit-annual-goal] { width: auto; height: auto; text-align: left; }
+.cash-item__card-payment { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-3); }
+.cash-item [data-credit-card-payment] { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 28px; }
+.budget-item-details { font-size: .8rem; line-height: 1.5; }
+.budget-item-details > summary { min-height: 24px; padding-block: 2px; color: var(--color-ink-muted); overflow-wrap: anywhere; }
+.budget-item-details > summary:focus-visible { outline-offset: 0; border-radius: var(--radius-sm); }
+.budget-workspace .budget-item-details > summary span { display: inline; }
+.budget-workspace .budget-item-details__label { color: var(--color-brand); font-weight: 650; }
+.budget-workspace .budget-item-details__flag { color: var(--color-ink); font-weight: 650; }
+.budget-item-details > summary:hover .budget-item-details__label { text-decoration: underline; text-underline-offset: 3px; }
 .budget-item-details p { margin: .25rem 0; }
 .budget-empty { padding: 1.5rem 0; }
 .budget-month-summary { margin-block: 1rem; }
@@ -776,10 +787,18 @@ form[data-compare-analyses] { display: flex; flex-wrap: wrap; gap: 1rem; align-i
 .cash-edit-dialog .form-field small, .cash-edit-dialog__source { font-size: .8rem; line-height: 1.5; }
 .cash-edit-dialog { max-height: calc(100dvh - 32px); }
 @media (max-width: 1000px) {
-  .budget-workspace .cash-item { grid-template-columns: auto minmax(0, 1fr) minmax(140px, 200px); }
-  .budget-workspace .cash-item__actions { grid-column: 2 / -1; justify-content: flex-end; }
+  .budget-workspace .cash-item { grid-template-columns: auto minmax(0, 1fr) minmax(130px, 170px) 92px; }
   .budget-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .budget-list-total { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 720px) {
+  /* Text on top, using the full width. Direction, amount and actions share the last line.
+     A very long amount pushes the actions to their own line instead of being cut. */
+  .budget-workspace .cash-item { display: flex; flex-wrap: wrap; column-gap: var(--space-2); padding-block: var(--space-2) var(--space-1); }
+  .budget-workspace .cash-item__type { width: 28px; min-width: 28px; height: 28px; }
+  .budget-workspace .cash-item__identity { flex: 0 0 100%; order: -1; }
+  .budget-workspace .cash-item__amount { flex: 1 1 min-content; text-align: left; }
+  .budget-workspace .cash-item__actions { flex: 0 0 auto; max-width: 92px; margin-left: auto; }
 }
 @media (max-width: 600px) {
   .budget-workspace { padding: 1rem; }
@@ -790,10 +809,7 @@ form[data-compare-analyses] { display: flex; flex-wrap: wrap; gap: 1rem; align-i
   .budget-list-total tbody th { flex: 1 0 100%; padding: 0; font-size: .9rem; }
   .budget-list-total tbody td { flex: 1 1 7rem; padding: 0; text-align: left; font-size: .9rem; }
   .budget-list-total tbody td::before { content: attr(data-label); display: block; color: var(--color-ink-soft); font-size: .78rem; font-weight: 500; }
-  .budget-workspace .cash-item { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
-  .budget-workspace .cash-item__type { justify-self: start; }
-  .budget-workspace .cash-item__amount { text-align: left; grid-column: 1; grid-row: auto; }
-  .budget-workspace .cash-item__actions { grid-column: 1; justify-content: flex-start; flex-wrap: wrap; }
+  .budget-workspace .budget-item-details > summary, .cash-item [data-credit-card-payment] { min-height: 44px; }
   .budget-page-actions { width: 100%; }
   .budget-page-actions .button { flex: 1; }
   .budget-new-dialog .cash-entry-grid { grid-template-columns: minmax(0, 1fr); }

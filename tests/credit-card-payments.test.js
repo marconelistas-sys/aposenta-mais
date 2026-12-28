@@ -101,6 +101,24 @@ test('budget list checks detected payments and reflects manual inclusion', () =>
       const html = renderBudgetEntryResults({ convertedItems: [{ ...item, isActive: true, convertedAmount: item.amount, category: { name: 'Outras despesas' } }] })
       assert.match(html, /Ignorar pagamento de cartão nas despesas/)
       assert.equal(/data-ignore-credit-card-payment="bank-payment" checked/.test(html), patch.ignoreCreditCardPayment !== false)
+      assert.match(html, /<\/details>\s*<div class="cash-item__card-payment">/)
+      assert.match(html, patch.ignoreCreditCardPayment === false ? /Incluído no orçamento\./ : /Fora do orçamento\./)
+    }
+  } finally { state.cashFlow.items = previous }
+})
+
+test('budget list keeps the card option in the details until it matters', () => {
+  const previous = state.cashFlow.items
+  try {
+    for (const [ignored, visible] of [[undefined, false], [true, true]]) {
+      const item = payment({ description: 'Mercado', statementDescription: '', ignoreCreditCardPayment: ignored })
+      state.cashFlow.items = [item]
+      const html = renderBudgetEntryResults({ convertedItems: [{ ...item, isActive: true, convertedAmount: item.amount, category: { name: 'Outras despesas' } }] })
+      const details = html.match(/<details class="budget-item-details">.*?<\/details>/s)[0]
+      assert.equal(html.match(/data-ignore-credit-card-payment=/g).length, 1)
+      assert.equal(details.includes('data-ignore-credit-card-payment'), !visible)
+      assert.equal(html.includes('Fora do orçamento.'), visible)
+      assert.doesNotMatch(html, /detectado pela descrição/)
     }
   } finally { state.cashFlow.items = previous }
 })
