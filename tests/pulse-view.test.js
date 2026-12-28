@@ -180,7 +180,7 @@ test('Meu plano: campos das referências do Pulso em %, meses e relação, com l
     assert.match(html, /De 5% a 60%\. Padrão: 25%\./)
     assert.match(html, /De 1 a 24 meses\. Padrão: 6 meses\./)
     assert.match(html, /De 1 a 2\. Padrão: 1,3\./)
-    assert.match(html, /De 2% a 8%\. Padrão: 4%\. Origem da renda: renda que a carteira poderia gerar sem ser consumida\. O artigo usa 5%; o Aposenta\+ usa 4%, a mesma taxa do Legado no capítulo 11\./)
+    assert.match(html, /De 2% a 8%\. Padrão: 4%\. Origem da renda: renda que a carteira poderia gerar sem ser consumida\. O artigo usa 5%; o Planejador Financeiro usa 4%, a mesma taxa do Legado no capítulo 11\./)
     assert.match(html, /Em uso: referências padrão\./)
     assert.match(html, /<button class="button button--primary" type="submit">Salvar referências<\/button>/)
     assert.match(html, /data-pulse-references-reset>Restaurar referências padrão<\/button>/)

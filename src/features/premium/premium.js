@@ -90,7 +90,7 @@ export function renderPremium() {
     <section class="premium-page" data-product-impression="premium_view">
       <div class="premium-hero">
         <div class="premium-hero__content">
-          <span class="premium-badge">Prévia do Aposenta+ Premium</span>
+          <span class="premium-badge">Prévia do Planejador Financeiro Premium</span>
           <p class="eyebrow">FINANÇAS DA CASA</p>
           <h1>Finanças da casa, decisões dos dois.</h1>
           <p>A proposta prevê uma visão compartilhada do orçamento e das metas, com acesso separado para cada pessoa.</p>

@@ -18,7 +18,7 @@ export function renderPrivacy() {
         ${icon('shield', 24)}
         <div>
           <h2>Resumo direto</h2>
-          <p>Você pode explorar o Aposenta+ sem informar sua identidade. Se criar uma conta, seu e-mail identifica esse acesso. Seu plano financeiro continua neste navegador até você autorizar e solicitar uma ${copy} vinculada à conta.</p>
+          <p>Você pode explorar o Planejador Financeiro sem informar sua identidade. Se criar uma conta, seu e-mail identifica esse acesso. Seu plano financeiro continua neste navegador até você autorizar e solicitar uma ${copy} vinculada à conta.</p>
         </div>
       </article>
 

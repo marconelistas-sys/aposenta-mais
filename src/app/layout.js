@@ -34,11 +34,11 @@ function fullNavigation(pathname) {
 
 export function logo() {
   return `
-    <a class="brand" href="/" data-route aria-label="Aposenta+, página inicial">
+    <a class="brand" href="/" data-route aria-label="Planejador Financeiro, página inicial">
       <span class="brand__mark" aria-hidden="true">
-        <span class="brand__letter">A</span><span class="brand__plus">+</span>
+        <span class="brand__letter">PF</span>
       </span>
-      <span class="brand__name">Aposenta<span>+</span></span>
+      <span class="brand__name">Planejador <span>Financeiro</span></span>
     </a>
   `
 }

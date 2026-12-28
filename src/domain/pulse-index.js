@@ -394,6 +394,6 @@ export function buildPulseIndex(input) {
       threshold: pulseSolvencyAlertBelow,
       sentence: score.solvencyAlert ? text('Solvência abaixo de 1: os recursos atuais e futuros projetados não cobrem os compromissos assumidos. O alerta vale qualquer que seja o total.') : null
     },
-    disclaimer: text('Referências ilustrativas do método Pulso (Michael Viriato, Folha, 21/12/2026), adaptadas pelo Aposenta+ e ajustáveis em Meu plano. Conteúdo informativo, não é recomendação de investimento.')
+    disclaimer: text('Referências ilustrativas do método Pulso (Michael Viriato, Folha, 21/12/2026), adaptadas pelo Planejador Financeiro e ajustáveis em Meu plano. Conteúdo informativo, não é recomendação de investimento.')
   }
 }

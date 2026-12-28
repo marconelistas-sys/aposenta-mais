@@ -3,7 +3,7 @@
   "version": "0.11.0",
   "private": true,
   "type": "module",
-  "description": "MVP web do Aposenta+, planejamento de aposentadoria com privacidade local.",
+  "description": "MVP web do Planejador Financeiro, planejamento de aposentadoria com privacidade local.",
   "scripts": {
     "dev": "node --env-file-if-exists=.env scripts/dev-server.mjs",
     "start": "node scripts/dev-server.mjs",

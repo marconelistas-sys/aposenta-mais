@@ -916,7 +916,7 @@ function exportData() {
     const url = URL.createObjectURL(file)
     const link = document.createElement('a')
     link.href = url
-    link.download = 'aposenta-plus-dados.json'
+    link.download = 'planejador-financeiro-dados.json'
     link.click()
     URL.revokeObjectURL(url)
     recordDataOperation('export')
@@ -1431,7 +1431,7 @@ document.addEventListener('click', async (event) => {
     const url = URL.createObjectURL(new Blob([JSON.stringify(dataHistory.read().events, null, 2)], { type: 'application/json' }))
     const link = document.createElement('a')
     link.href = url
-    link.download = 'aposenta-plus-operacoes.json'
+    link.download = 'planejador-financeiro-operacoes.json'
     link.click()
     URL.revokeObjectURL(url)
     showToast('Arquivo de operações preparado.')

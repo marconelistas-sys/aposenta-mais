@@ -100,7 +100,7 @@ export function renderReport(onChange) {
 }
 
 export function reportTitle() {
-  return reportView.report ? reportDocumentTitle(reportView.report) : 'Relatório financeiro Aposenta+'
+  return reportView.report ? reportDocumentTitle(reportView.report) : 'Planejador Financeiro - Relatório'
 }
 
 // The only way to make the PDF: the "Salvar relatório em PDF" button. It

@@ -13,7 +13,7 @@ function authShell(title, description, content, benefits = '') {
     <section class="auth-layout${benefits ? ' auth-layout--benefits' : ''}">
       <div class="panel auth-card">
         <div class="auth-card__icon">${icon('lock', 24)}</div>
-        <p class="eyebrow">CONTA APOSENTA+</p>
+        <p class="eyebrow">CONTA PLANEJADOR FINANCEIRO</p>
         <h1>${title}</h1>
         <p class="auth-description">${description}</p>
         ${unavailableMessage()}
