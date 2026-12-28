@@ -217,6 +217,8 @@ test('exporta somente campos aprovados e dados sanitizados', () => {
     'version',
     'valuesHidden',
     'reminderEnabled',
+    'budgetFilterCountries',
+    'budgetCurrencyByCountry',
     'isDemo',
     'lastUpdatedAt',
     'activeChartRange',

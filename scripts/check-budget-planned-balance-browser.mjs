@@ -36,6 +36,9 @@ try {
   await page.evaluate(async () => {
     const { state, updateCashFlow, setCurrency } = await import('/src/app/state.js')
     setCurrency('BRL')
+    // This check compares countries in one currency.
+    state.budgetCurrencyByCountry = false
+    state.budgetFilterCountries = ['BR', 'CH', 'US']
     state.exchangeRates = { date: '2026-08-01', rates: { EUR: 1, BRL: 5, CHF: 1, USD: 1 } }
     const item = (id, type, categoryId, amount, country, extra = {}) => ({ id, description: id, type, categoryId, amount, country, currency: 'BRL', frequency: 'monthly', recordKind: 'planned', ...extra })
     updateCashFlow({ referenceMonth: '2026-08', annualGoals: [], commitments: [], consortia: [], items: [
