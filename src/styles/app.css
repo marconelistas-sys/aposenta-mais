@@ -256,21 +256,13 @@ summary:focus-visible,
 }
 
 .brand__letter {
-  font-size: 19px;
+  font-size: 17px;
   font-weight: 800;
   letter-spacing: -0.08em;
 }
 
-.brand__plus {
-  position: absolute;
-  top: 2px;
-  right: 5px;
-  color: var(--color-lime);
-  font-size: 13px;
-  font-weight: 800;
-}
-
 .brand__name {
+  white-space: nowrap;
   font-size: 19px;
   font-weight: 760;
   letter-spacing: -0.045em;

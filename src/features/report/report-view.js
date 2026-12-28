@@ -52,7 +52,7 @@ function periodLabel(start, end) {
 }
 
 export function reportDocumentTitle(report) {
-  return `Relatório financeiro Aposenta+ ${report?.meta?.referenceMonth || ''}`.trim()
+  return `Planejador Financeiro - Relatório ${report?.meta?.referenceMonth || ''}`.trim()
 }
 
 function kpis(items) {
@@ -115,7 +115,7 @@ function cover(report) {
     ['Carteira', coverage.investments.count ? `${coverage.investments.count} ${coverage.investments.count === 1 ? 'investimento' : 'investimentos'}${coverage.investments.newestBalanceAsOf ? `, saldos de ${e(formatReportDate(coverage.investments.oldestBalanceAsOf))}${coverage.investments.oldestBalanceAsOf !== coverage.investments.newestBalanceAsOf ? ` a ${e(formatReportDate(coverage.investments.newestBalanceAsOf))}` : ''}` : ', sem data de saldo'}` : 'Não detalhada'],
     ['Histórico do patrimônio', coverage.wealthHistory.count ? `${coverage.wealthHistory.count} ${coverage.wealthHistory.count === 1 ? 'foto mensal' : 'fotos mensais'}, ${e(periodLabel(coverage.wealthHistory.firstMonth, coverage.wealthHistory.lastMonth))}` : 'Ainda sem fotos mensais']
   ]
-  return `<header class="report-cover" data-report-cover><div class="report-cover__title"><p class="report-cover__brand">Aposenta<span>+</span></p><h2 id="report-title" class="report-cover__heading" tabindex="-1">Relatório financeiro</h2><p class="report-cover__subtitle">Data-base: ${e(formatMonth(meta.referenceMonth))} · gerado em ${e(formatReportDate(meta.date))}</p>${meta.isDemo ? `<p class="report-cover__demo">${statusBadge('info', 'Dados de demonstração')}</p>` : ''}</div><dl class="report-params">${params.map(([term, value]) => `<div><dt>${term}</dt><dd>${value}</dd></div>`).join('')}</dl>${quality.length ? `<div class="report-quality" role="note"><p><strong>Qualidade dos dados:</strong> ${quality.length} ${quality.length === 1 ? 'ponto pede' : 'pontos pedem'} revisão antes de usar os números. ${quality.slice(0, 2).map(row => t(row.message)).join(' ')}${quality.length > 2 ? ` Os demais estão no ${chapterRef(report, 'appendix', 'apêndice')}.` : ''}</p></div>` : ''}</header>`
+  return `<header class="report-cover" data-report-cover><div class="report-cover__title"><p class="report-cover__brand">Planejador <span>Financeiro</span></p><h2 id="report-title" class="report-cover__heading" tabindex="-1">Relatório financeiro</h2><p class="report-cover__subtitle">Data-base: ${e(formatMonth(meta.referenceMonth))} · gerado em ${e(formatReportDate(meta.date))}</p>${meta.isDemo ? `<p class="report-cover__demo">${statusBadge('info', 'Dados de demonstração')}</p>` : ''}</div><dl class="report-params">${params.map(([term, value]) => `<div><dt>${term}</dt><dd>${value}</dd></div>`).join('')}</dl>${quality.length ? `<div class="report-quality" role="note"><p><strong>Qualidade dos dados:</strong> ${quality.length} ${quality.length === 1 ? 'ponto pede' : 'pontos pedem'} revisão antes de usar os números. ${quality.slice(0, 2).map(row => t(row.message)).join(' ')}${quality.length > 2 ? ` Os demais estão no ${chapterRef(report, 'appendix', 'apêndice')}.` : ''}</p></div>` : ''}</header>`
 }
 
 function summary(report) {
@@ -981,7 +981,7 @@ const bodies = { cashFlow: cashFlowBody, spending: spendingBody, balanceSheet: b
 // CSS text only: printReport adds it to <head> for the print it starts, so
 // Ctrl+P on any screen (Panorama included) keeps the browser's own page.
 export function reportPageStyle(report) {
-  const text = `Aposenta+ · Relatório financeiro · data-base ${formatMonth(report.meta.referenceMonth)} · ${report.meta.currency}`.replace(/[\\"]/g, '\\$&').replace(/[\n\r<>]/g, ' ')
+  const text = `Planejador Financeiro · Relatório financeiro · data-base ${formatMonth(report.meta.referenceMonth)} · ${report.meta.currency}`.replace(/[\\"]/g, '\\$&').replace(/[\n\r<>]/g, ' ')
   const box = 'color: #5c6b82; font: 7.5pt/1.2 Inter, ui-sans-serif, -apple-system, "Segoe UI", sans-serif; vertical-align: top; padding-top: 4mm;'
   return `@page { size: A4; margin: 14mm 16mm 18mm; @bottom-left { content: "${text}"; ${box} } @bottom-right { content: "Página " counter(page) " de " counter(pages); ${box} } }`
 }

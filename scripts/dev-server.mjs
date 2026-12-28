@@ -84,23 +84,23 @@ const server = createServer(async (request, response) => {
       'Content-Type': 'text/plain; charset=utf-8',
       ...securityHeaders
     })
-    response.end('Não foi possível carregar o Aposenta+.')
+    response.end('Não foi possível carregar o Planejador Financeiro.')
   }
 })
 
 server.on('error', (error) => {
   localStore?.close()
   if (error.code === 'EADDRINUSE') {
-    console.error(`A porta ${requestedPort} já está em uso. Se o Aposenta+ já estiver aberto, acesse http://127.0.0.1:${requestedPort}.`)
+    console.error(`A porta ${requestedPort} já está em uso. Se o Planejador Financeiro já estiver aberto, acesse http://127.0.0.1:${requestedPort}.`)
     console.error('Para reiniciar, encerre a instância anterior com Ctrl+C no terminal em que ela foi iniciada e execute novamente ./run-app.sh.')
   } else {
-    console.error(`Não foi possível iniciar o Aposenta+: ${error.message}`)
+    console.error(`Não foi possível iniciar o Planejador Financeiro: ${error.message}`)
   }
   process.exitCode = 1
 })
 
 server.listen(requestedPort, listenHost, () => {
-  console.log(`Aposenta+ disponível em http://127.0.0.1:${requestedPort}`)
+  console.log(`Planejador Financeiro disponível em http://127.0.0.1:${requestedPort}`)
   if (listenHost !== '127.0.0.1' && process.env.APP_ORIGIN) console.log(`Na mesma rede Wi-Fi: ${process.env.APP_ORIGIN}`)
   console.log('Acesso inicial pelo Supabase. Ative banco e login locais no Perfil.')
   if (!process.env.SUPABASE_URL || !process.env.SUPABASE_ANON_KEY) {

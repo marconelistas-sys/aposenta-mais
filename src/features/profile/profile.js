@@ -104,7 +104,7 @@ export function renderProfile() {
           <section class="panel settings-card profile-premium-card">
             <div>
               <div class="premium-label-row">
-                <p class="eyebrow">APOSENTA+ PREMIUM</p>
+                <p class="eyebrow">PLANEJADOR FINANCEIRO PREMIUM</p>
                 <span class="premium-badge">Em breve</span>
               </div>
               <h2>Inclua quem planeja a vida financeira com você.</h2>

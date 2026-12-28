@@ -1,5 +1,5 @@
 /**
- * Motor de projeção financeira do Aposenta+.
+ * Motor de projeção financeira do Planejador Financeiro.
  * Todos os valores monetários usam a moeda base do cenário e as taxas usam formato decimal.
  */
 

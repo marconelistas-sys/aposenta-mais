@@ -315,7 +315,7 @@ test('referências padrão (D3): hipótese de 4% dá renda de 6.666,67, cobertur
   assert.equal(roundPoints(pulse.components.passiveIncome.points), 2.8)
   assert.equal(pulse.total.rounded, 73.6)
   assert.deepEqual(pulse.articleReferences, { ...pulseArticleReferences })
-  assert.match(pulse.disclaimer.template, /adaptadas pelo Aposenta\+/)
+  assert.match(pulse.disclaimer.template, /adaptadas pelo Planejador Financeiro/)
 })
 
 // H6 (D1): household retirement, holder and spouse.

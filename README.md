@@ -1,4 +1,4 @@
-# Aposenta+
+# Planejador Financeiro
 
 MVP web para planejamento de aposentadoria. Ele transforma patrimônio, aporte, prazo e premissas financeiras em uma projeção clara de renda mensal.
 
@@ -115,7 +115,7 @@ Abra `http://127.0.0.1:4173`.
 ./run-app.sh --rede
 ```
 
-O script mostra o endereço do Mac na rede, por exemplo `http://192.168.1.21:4173`. Abra esse endereço no navegador do celular, conectado à mesma Wi-Fi. No iPhone, use Safari, Compartilhar e Adicionar à Tela de Início. No Android, use Chrome, menu e Adicionar à tela inicial. O app abre em tela cheia com o ícone do Aposenta+.
+O script mostra o endereço do Mac na rede, por exemplo `http://192.168.1.21:4173`. Abra esse endereço no navegador do celular, conectado à mesma Wi-Fi. No iPhone, use Safari, Compartilhar e Adicionar à Tela de Início. No Android, use Chrome, menu e Adicionar à tela inicial. O app abre em tela cheia com o ícone do Planejador Financeiro.
 
 - O Mac precisa estar ligado, na mesma rede e com o script rodando. Na primeira vez, o macOS pode pedir para permitir conexões de entrada do `node`.
 - A conexão é HTTP, sem criptografia. Use só em uma Wi-Fi de confiança, nunca em rede pública, e encerre com Ctrl+C ao terminar.
@@ -236,7 +236,7 @@ aposenta-plus/
 - Contribuições previdenciárias reduzem o saldo disponível do orçamento e entram como aportes programados no motor patrimonial.
 - O importador TXT processa o arquivo no navegador, exige confirmação e não envia o extrato ao servidor.
 - As taxas cambiais servem para planejamento. Elas não representam preço de compra ou venda de moeda.
-- O nome técnico do pacote usa `aposenta-plus`, pois o caractere `+` costuma exigir tratamento especial em URLs e ferramentas.
+- O pacote, as chaves de armazenamento e os cookies mantêm o prefixo técnico `aposenta`, do nome anterior. Trocar esse prefixo faria o app deixar de encontrar os planos já salvos no navegador.
 
 ## Limites do MVP
 
@@ -249,7 +249,7 @@ O cálculo serve para educação e planejamento inicial. Ele não implementa reg
 3. Contratar ou integrar uma instituição receptora participante antes de conectar o Open Finance.
 4. Definir resolução de conflitos antes de uma sincronização automática.
 5. Importar histórico de contribuições e versionar regras do INSS.
-6. Verificar disponibilidade de marca e domínio para Aposenta+.
+6. Verificar disponibilidade de marca e domínio para Planejador Financeiro.
 
 ### Importação de extratos PDF TKB e Banco do Brasil
 

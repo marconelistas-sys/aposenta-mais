@@ -2,7 +2,7 @@
 
 ## Resumo
 
-O Aposenta+ mantém o plano financeiro e o fluxo de caixa no armazenamento local do navegador. A pessoa pode usar os cálculos sem informar nome, CPF ou e-mail. Isso não torna os dados anônimos. Quando uma conta é criada, o Supabase processa e-mail, credenciais, identificadores técnicos e sessão. Uma cópia financeira só é enviada após ação manual e consentimento explícito.
+O Planejador Financeiro mantém o plano financeiro e o fluxo de caixa no armazenamento local do navegador. A pessoa pode usar os cálculos sem informar nome, CPF ou e-mail. Isso não torna os dados anônimos. Quando uma conta é criada, o Supabase processa e-mail, credenciais, identificadores técnicos e sessão. Uma cópia financeira só é enviada após ação manual e consentimento explícito.
 
 ## O que é armazenado e por quê
 

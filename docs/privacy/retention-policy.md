@@ -14,7 +14,7 @@ Quando o usuário autoriza a sincronização, uma cópia financeira permanece no
 
 ## Exclusão
 
-A exclusão tenta remover a chave atual e as oito chaves legadas. As tentativas são independentes para reduzir o risco de uma falha impedir a limpeza das outras chaves. Chaves que não pertencem ao Aposenta+ são preservadas.
+A exclusão tenta remover a chave atual e as oito chaves legadas. As tentativas são independentes para reduzir o risco de uma falha impedir a limpeza das outras chaves. Chaves que não pertencem ao Planejador Financeiro são preservadas.
 
 A exclusão remota remove somente a linha pertencente ao usuário autenticado, conforme RLS. Ela não remove os dados locais. A exclusão local também não remove a cópia remota.
 

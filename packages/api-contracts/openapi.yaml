@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: Aposenta+ API
+  title: Planejador Financeiro API
   version: 0.3.0
   description: Contrato da autenticação, sincronização opcional e execução futura de projeções no servidor.
 servers:

@@ -102,7 +102,7 @@ try {
     assert.ok(Math.abs(await page.evaluate(() => window.scrollY) - 900) < 40, 'a rolagem continua')
   }
   assert.equal(await print.isEnabled(), true)
-  assert.equal(await page.title(), 'Relatório financeiro Aposenta+ 2026-10')
+  assert.equal(await page.title(), 'Planejador Financeiro - Relatório 2026-10')
   assert.equal(await page.locator('[data-report-chapter="retirement"] .report-svg-band--outer').count(), 1, 'leque P10–P90 depois da simulação')
   assert.equal(await page.locator('[data-report] details').count(), 0, 'nada dentro de <details>')
   assert.equal(await page.locator('[data-report-indicator]').count(), 11)

@@ -8,7 +8,7 @@ Atualização de 2026-12-25: o dono decidiu que **o Pulso não entra no PDF** (H
 
 ## Resumo
 
-O Aposenta+ passa a mostrar o índice Pulso: cinco indicadores (Poupança, Uso do crédito, Liquidez, Solvência, Origem da renda), de 0 a 20 pontos cada, total de 0 a 100. A tela é uma aba nova do Panorama (`/panorama?aba=pulso`). Quatro indicadores reaproveitam números que o relatório já calcula. A Solvência usa o "Balanço dos objetivos" que o app já monta, acrescido dos bens. O Pulso fica só na tela: não entra no PDF (decisão do dono, 2026-12-25).
+O Planejador Financeiro passa a mostrar o índice Pulso: cinco indicadores (Poupança, Uso do crédito, Liquidez, Solvência, Origem da renda), de 0 a 20 pontos cada, total de 0 a 100. A tela é uma aba nova do Panorama (`/panorama?aba=pulso`). Quatro indicadores reaproveitam números que o relatório já calcula. A Solvência usa o "Balanço dos objetivos" que o app já monta, acrescido dos bens. O Pulso fica só na tela: não entra no PDF (decisão do dono, 2026-12-25).
 
 ## Problema
 
@@ -109,7 +109,7 @@ O artigo diz [fato]:
 
 **Efeito na tela:**
 
-- O rótulo "referências do artigo" passa a "referências padrão". A ajuda de O diz: "o artigo usa 5%; o Aposenta+ usa 4%, a mesma taxa do Legado no capítulo 11".
+- O rótulo "referências do artigo" passa a "referências padrão". A ajuda de O diz: "o artigo usa 5%; o Planejador Financeiro usa 4%, a mesma taxa do Legado no capítulo 11".
 - O botão de H5 vira "Restaurar referências padrão".
 
 ### D4. A previdência restrita (BVK, 2º pilar, PGBL/VGBL) entra na base de O
@@ -252,7 +252,7 @@ Regras: frases curtas, sem "deve", "recomendamos", "invista", nomes de produtos 
 | Total na aposentadoria | "Pulso {total} de 80. Na aposentadoria, a Poupança fica fora do total." |
 | O com benefícios | "Origem da renda: quanto do custo de vida já é pago sem depender do trabalho. Hoje, {pct} das despesas: carteira {a}, aposentadorias e benefícios {b}, aluguéis {c}." |
 | Ajuda da hipótese de O | "Renda que a carteira poderia gerar sem ser consumida: 4% real ao ano, a mesma taxa do Legado no capítulo 11. O artigo usa 5%." |
-| Aviso | "Referências ilustrativas do método Pulso (Michael Viriato, Folha, 21/12/2026), adaptadas pelo Aposenta+ e ajustáveis em Meu plano. Conteúdo informativo, não é recomendação de investimento." |
+| Aviso | "Referências ilustrativas do método Pulso (Michael Viriato, Folha, 21/12/2026), adaptadas pelo Planejador Financeiro e ajustáveis em Meu plano. Conteúdo informativo, não é recomendação de investimento." |
 
 ## Como saber se deu certo
 

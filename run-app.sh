@@ -33,10 +33,10 @@ if [[ "${1:-}" == "--rede" ]]; then
   export HOST=0.0.0.0
   export APP_ORIGIN="http://${lan_ip}:${app_port}"
   export APP_ALLOWED_ORIGINS="http://127.0.0.1:${app_port}"
-  echo "Iniciando Aposenta+ na rede local."
+  echo "Iniciando Planejador Financeiro na rede local."
   echo "No celular, na mesma Wi-Fi, abra: ${APP_ORIGIN}"
   echo "Atenção: a conexão não é criptografada. Use só em uma rede Wi-Fi de confiança e encerre com Ctrl+C ao terminar."
 else
-  echo "Iniciando Aposenta+ em http://127.0.0.1:${app_port}"
+  echo "Iniciando Planejador Financeiro em http://127.0.0.1:${app_port}"
 fi
 exec npm run dev

@@ -154,7 +154,7 @@ test('mantém o legado quando não consegue concluir a migração', () => {
   assert.equal(storage.memory.has(storageKeys.legacy), true)
 })
 
-test('apaga apenas as chaves do Aposenta+', () => {
+test('apaga apenas as chaves do Planejador Financeiro', () => {
   const storage = memoryStorage({
     [storageKeys.current]: '{}',
     [storageKeys.legacy]: '{}',

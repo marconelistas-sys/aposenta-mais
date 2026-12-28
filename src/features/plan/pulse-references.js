@@ -16,7 +16,7 @@ export const pulseReferenceFields = Object.freeze({
   debtZeroAt: Object.freeze({ label: 'Parcelas que zeram o Uso do crédito', unit: '% da renda do mês', indicator: 'Uso do crédito: 0 ponto quando as prestações chegam a esta parte da renda.' }),
   reserveMonths: Object.freeze({ label: 'Reserva de referência', unit: 'meses de despesas', indicator: 'Liquidez: 20 pontos com esta quantidade de meses em resgate imediato.' }),
   solvencyTarget: Object.freeze({ label: 'Solvência de referência', unit: 'relação ativos ÷ passivos', indicator: 'Solvência: 20 pontos com esta relação. Abaixo de 1, o alerta aparece de qualquer forma.' }),
-  passiveYield: Object.freeze({ label: 'Hipótese de renda da carteira', unit: '% real ao ano', indicator: 'Origem da renda: renda que a carteira poderia gerar sem ser consumida. O artigo usa 5%; o Aposenta+ usa 4%, a mesma taxa do Legado no capítulo 11. É uma hipótese, não uma meta.' })
+  passiveYield: Object.freeze({ label: 'Hipótese de renda da carteira', unit: '% real ao ano', indicator: 'Origem da renda: renda que a carteira poderia gerar sem ser consumida. O artigo usa 5%; o Planejador Financeiro usa 4%, a mesma taxa do Legado no capítulo 11. É uma hipótese, não uma meta.' })
 })
 
 const isPercent = key => pulseReferenceLimits[key].unit === 'percent'

@@ -81,7 +81,7 @@ test('cada figura tem título-conclusão, Como ler e Fonte', () => {
   assert.ok(figures.filter(body => /<dt>Como ler<\/dt>/.test(body)).length >= 10)
   assert.match(html, /Patrimônio líquido de CHF [\d.]+ em out\/26/, 'linha do histórico com 6 fotos')
   assert.match(html, /Cenário base: patrimônio financeiro/, 'sem as faixas, mostra o cenário base')
-  assert.match(reportPageStyle(report), /^@page \{ size: A4; margin: 14mm 16mm 18mm; @bottom-left \{ content: "Aposenta\+ · Relatório financeiro · data-base outubro de 2026 · CHF";/)
+  assert.match(reportPageStyle(report), /^@page \{ size: A4; margin: 14mm 16mm 18mm; @bottom-left \{ content: "Planejador Financeiro · Relatório financeiro · data-base outubro de 2026 · CHF";/)
   assert.match(reportPageStyle(report), /counter\(page\) " de " counter\(pages\)/)
 })
 
@@ -129,7 +129,7 @@ test('tela: carregamento, faixas em cálculo, erro e valores ocultos', () => {
   assert.match(renderReportScreen({ status: 'complete', report }), /CHF\s?[−+]?\d/, 'sem máscara depois de mostrar os valores')
   const hiddenLoading = renderReportScreen({ status: 'running', step: 'report', hidden: true })
   assert.match(hiddenLoading, /etapa 2 de 3/)
-  assert.equal(reportDocumentTitle(report), 'Relatório financeiro Aposenta+ 2026-10')
+  assert.equal(reportDocumentTitle(report), 'Planejador Financeiro - Relatório 2026-10')
 })
 
 test('gráficos: zero neutro, vermelho só material, ponte e categorias com Outros', () => {
