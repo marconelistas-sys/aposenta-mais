@@ -1,3 +1,4 @@
+import { redeemInvestment } from '../domain/investment-redemption.js'
 import { previewInvestmentBalances } from '../domain/statement-investment-balances.js'
 import { accountBalanceKey, applyAccountBalances, previewAccountBalances } from '../domain/statement-account-balances.js'
 import { applyPensionBalance } from '../domain/pension-balance-import.js'
@@ -257,6 +258,42 @@ export function removeInvestment(id) {
     currentAssets: investments.reduce((total, investment) => total + investment.amount, 0),
     monthlyContribution: investments.reduce((total, investment) => total + investment.monthlyContribution, 0)
   })
+}
+
+// One operation: nothing is saved when any value is invalid.
+let lastRedemption = null
+
+export function previewRedemption(input) {
+  return redeemInvestment(state.plan, input, { currency: state.currency, exchangeRates: state.exchangeRates, items: state.cashFlow.items }).summary
+}
+
+export function registerRedemption(input) {
+  const result = redeemInvestment(state.plan, input, { currency: state.currency, exchangeRates: state.exchangeRates, items: state.cashFlow.items })
+  const investments = sanitizeInvestments(result.investments)
+  if (investments.length !== result.investments.length) throw new TypeError('Saldo de investimento inválido. Nenhuma alteração foi salva.')
+  const before = state.plan
+  const method = state.plan.finappMethod || {}
+  updatePlan({
+    investments,
+    ...(result.closedInvestments.length ? { closedInvestments: result.closedInvestments } : {}),
+    ...(result.summary.closes ? { finappMethod: { ...method, releases: (method.releases || []).filter(row => row.investmentId !== input.id) } } : {}),
+    ...investmentTotals(investments)
+  })
+  lastRedemption = { before, after: state.plan }
+  return result.summary
+}
+
+// Only right after the redemption: any other change to the plan ends it.
+export function undoRedemption() {
+  if (!lastRedemption || state.plan !== lastRedemption.after) throw new Error('O plano mudou depois do resgate. Corrija os saldos em Editar.')
+  state.plan = lastRedemption.before
+  lastRedemption = null
+  state.lastUpdatedAt = new Date().toISOString()
+  saveState()
+}
+
+export function removeClosedInvestment(id) {
+  updatePlan({ closedInvestments: (state.plan.closedInvestments || []).filter(item => item.id !== id) })
 }
 
 export function importPensionBalance(snapshot, investmentId) {

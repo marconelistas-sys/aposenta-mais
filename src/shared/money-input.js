@@ -1,5 +1,5 @@
 // Explicit money fields only. Rates, currency quotes, ages and sliders keep their precision.
-const names = new Set(['amount', 'receivedAmount', 'openingBalance', 'reportedBalance', 'currentAssets', 'monthlyContribution', 'targetMonthlyIncome', 'expectedMonthlyBenefit', 'spouseExpectedMonthlyBenefit', 'investmentAmount', 'investmentContribution', 'currentEmergencyReserve', 'emergencyReserveTarget', 'targetAssets', 'saved', 'monthlyFee', 'credit', 'principal', 'administration', 'reserve', 'insurance', 'ownBid', 'embeddedBid', 'purchaseValue'])
+const names = new Set(['amount', 'receivedAmount', 'openingBalance', 'reportedBalance', 'currentAssets', 'monthlyContribution', 'targetMonthlyIncome', 'expectedMonthlyBenefit', 'spouseExpectedMonthlyBenefit', 'investmentAmount', 'redemptionAmount', 'redemptionBalance', 'redemptionReceived', 'investmentContribution', 'currentEmergencyReserve', 'emergencyReserveTarget', 'targetAssets', 'saved', 'monthlyFee', 'credit', 'principal', 'administration', 'reserve', 'insurance', 'ownBid', 'embeddedBid', 'purchaseValue'])
 const formatter = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 export function isMoneyInput(field) {

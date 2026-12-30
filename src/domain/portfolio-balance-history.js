@@ -54,6 +54,12 @@ export function portfolioWindowRange(rows = []) {
 
 const validDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value))
 
+// Closed investments keep their past in the chart. They end at zero.
+export function investmentsWithClosed(plan) {
+  const active = plan?.investments || []
+  return [...active, ...(plan?.closedInvestments || []).filter(item => !active.some(row => row.id === item.id))]
+}
+
 function trackOf(investment, currency) {
   const rows = sanitizeBalanceHistory(investment?.balanceHistory).map(row => ({ ...row }))
   // Only investments that state a current balance close their track with it.
@@ -68,7 +74,7 @@ function trackOf(investment, currency) {
     else { last.flow = round2(last.flow + now - last.amount); last.amount = now }
   }
   if (!rows.length && now > 0) rows.push({ date, amount: now, flow: 0 })
-  return rows.length ? { name: investment.name, currency: investmentBalanceCurrency(investment, currency), rows, unmeasured } : null
+  return rows.length ? { name: investment.name, currency: investmentBalanceCurrency(investment, currency), rows, unmeasured, closed: Boolean(investment.closedAt) } : null
 }
 
 export function portfolioBalanceHistory(investments = [], { currency, exchangeRates } = {}) {
@@ -84,7 +90,7 @@ export function portfolioBalanceHistory(investments = [], { currency, exchangeRa
     })
   }
   const dates = [...new Set(dated.flatMap(track => track.rows.map(row => row.date)))].sort()
-  if (!dated.length || dates.length < 2) return { available: false, count: dated.length, series: [], rows: [], foreign: [], estimated: false, realized: { status: 'none' } }
+  if (!dated.length || dates.length < 2) return { available: false, count: dated.filter(track => !track.closed).length, series: [], rows: [], foreign: [], estimated: false, realized: { status: 'none' } }
   const convert = (value, track) => convertCurrency(value, track.currency, currency, exchangeRates)
   const series = [], rows = []
   for (const date of dates) {
@@ -105,7 +111,7 @@ export function portfolioBalanceHistory(investments = [], { currency, exchangeRa
   }
   return {
     available: true,
-    count: dated.length,
+    count: dated.filter(track => !track.closed).length,
     series,
     // The portfolio as one history: first total, then the money in or out on each date.
     rows: rows.map((row, index) => index ? row : { date: row.date, amount: row.amount, flow: 0 }),

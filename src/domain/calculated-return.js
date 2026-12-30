@@ -41,7 +41,9 @@ export function sanitizeBalanceHistory(rows, limit = historyLimit) {
     // period, never in the middle.
     const entry = Number(row?.entry ?? 0)
     if (!row || !validDate(row.date) || !Number.isFinite(amount) || amount < 0 || amount > 1e9 || !Number.isFinite(flow) || Math.abs(flow) > 1e9 || !Number.isFinite(entry) || Math.abs(entry) > 1e9) continue
-    byDate.set(row.date, { date: row.date, amount: round2(amount), flow: round2(flow), ...(entry ? { entry: round2(entry) } : {}), ...(row.estimated === true ? { estimated: true } : {}) })
+    // transfer: part of the flow registered by a redemption in the Carteira.
+    const transfer = Number(row.transfer ?? 0)
+    byDate.set(row.date, { date: row.date, amount: round2(amount), flow: round2(flow), ...(transfer && Number.isFinite(transfer) && Math.abs(transfer) <= 1e9 ? { transfer: round2(transfer) } : {}), ...(entry ? { entry: round2(entry) } : {}), ...(row.estimated === true ? { estimated: true } : {}) })
   }
   return [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date)).slice(-limit)
 }
@@ -65,16 +67,20 @@ export function periodFlow(investment, items = [], from, to, { currency, exchang
   return monthly > 0 ? { flow: round2(monthly * months), estimated: true } : { flow: 0, estimated: false }
 }
 
+const withTransferFlow = (period, transfer) => ({ ...period, flow: round2(period.flow + transfer) })
+
 // Adds the balance just informed to the history, with the flow since the previous
 // snapshot. The same date replaces the earlier snapshot. The first snapshot
 // of a legacy investment seeds from the balance it had before the change.
-export function recordBalanceSnapshot(investment, previous, { items = [], currency, exchangeRates } = {}) {
+export function recordBalanceSnapshot(investment, previous, { items = [], currency, exchangeRates, ignoreContribution = false } = {}) {
   const date = investment?.balanceAsOf
   if (!validDate(date)) return sanitizeBalanceHistory(investment?.balanceHistory ?? previous?.balanceHistory)
   let history = sanitizeBalanceHistory(investment.balanceHistory ?? previous?.balanceHistory)
   if (!history.length && validDate(previous?.balanceAsOf) && previous.balanceAsOf < date) {
     history = [{ date: previous.balanceAsOf, amount: round2(investmentNativeAmount(previous, currency)), flow: 0 }]
   }
+  // A redemption registered on this date stays when the balance is informed again.
+  const transfer = history.find(row => row.date === date)?.transfer || 0
   history = history.filter(row => row.date !== date)
   const before = history.filter(row => row.date < date).at(-1)
   const amount = round2(investmentNativeAmount(investment, currency))
@@ -82,8 +88,8 @@ export function recordBalanceSnapshot(investment, previous, { items = [], curren
   // and transfers move its balance, so the whole change is money in or out.
   const { flow, estimated } = !before ? { flow: 0, estimated: false }
     : isStatementBankAccount(investment) ? { flow: round2(amount - before.amount), estimated: false }
-      : periodFlow(investment, items, before.date, date, { currency, exchangeRates })
-  history.push({ date, amount, flow, ...(estimated ? { estimated: true } : {}) })
+      : withTransferFlow(periodFlow(ignoreContribution ? { ...investment, monthlyContribution: 0, nativeMonthlyContribution: 0 } : investment, items, before.date, date, { currency, exchangeRates }), transfer)
+  history.push({ date, amount, flow, ...(transfer ? { transfer } : {}), ...(estimated ? { estimated: true } : {}) })
   return sanitizeBalanceHistory(history)
 }
 

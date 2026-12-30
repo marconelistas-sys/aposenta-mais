@@ -3,6 +3,8 @@ import { budgetFilterCurrency, validBudgetCountry } from './domain/budget-countr
 import { previewInvestmentBalances } from './domain/statement-investment-balances.js'
 import { previewAccountBalances, unlinkedCashItems } from './domain/statement-account-balances.js'
 import { bindPensionImport } from './features/investments/pension-import.js'
+import { bindRedemption } from './features/investments/redemption.js'
+import { removeClosedInvestment } from './app/state.js'
 import { importPensionBalance } from './app/state.js'
 import { linkCreditCardPayments } from './domain/credit-card-payments.js'
 import { normalizePlanningHref } from './app/planning-routes.js'
@@ -184,6 +186,7 @@ applyTextSize()
 
 bindFinancialLearning(document)
 bindMoneyInputs(document)
+bindRedemption(document, { render: () => render(), notify: (message, action) => showToast(message, action) })
 bindSelectOptions(document)
 bindAssetAllocation(document)
 bindAllocationCalculator(document)
@@ -471,15 +474,24 @@ async function navigate(href) {
 }
 
 let toastTimer
-function showToast(message) {
+// With an action (for example, undo) the notice stays longer.
+function showToast(message, action) {
   window.clearTimeout(toastTimer)
   const toast = document.createElement('div')
   toast.className = 'toast'
   toast.textContent = String(message)
+  if (action) {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.className = 'toast__action'
+    button.textContent = action.label
+    button.addEventListener('click', () => { try { action.run() } catch (error) { showToast(error.message) } })
+    toast.append(' ', button)
+  }
   toastRegion.replaceChildren(toast)
   toastTimer = window.setTimeout(() => {
     toastRegion.replaceChildren()
-  }, 3200)
+  }, action ? 15000 : 3200)
 }
 
 function simulationInputFromForm(form) {
@@ -1760,7 +1772,9 @@ document.addEventListener('click', async (event) => {
 
   const removeInvestmentButton = event.target.closest('[data-remove-investment]')
   if (removeInvestmentButton) {
-    if (!window.confirm('Excluir este investimento da carteira e recalcular o plano?')) return
+    const investment = (state.plan.investments || []).find(item => item.id === removeInvestmentButton.dataset.removeInvestment)
+    const balance = investment?.amount > 0 ? `\n\nO saldo de ${privateCurrency(investmentNativeAmount(investment, state.currency), state.valuesHidden, true, investmentBalanceCurrency(investment, state.currency))} sai do patrimônio e não vai para nenhuma conta. O histórico também é apagado.\n\nSe você resgatou o dinheiro, cancele e use Resgatar.` : ''
+    if (!window.confirm(`Excluir ${investment?.name || 'este investimento'}? Use só se foi cadastrado por engano.${balance}`)) return
     try {
       removeInvestment(removeInvestmentButton.dataset.removeInvestment)
       render()
@@ -1768,6 +1782,15 @@ document.addEventListener('click', async (event) => {
     } catch (error) {
       showToast(error.message)
     }
+    return
+  }
+
+  const removeClosedButton = event.target.closest('[data-remove-closed-investment]')
+  if (removeClosedButton) {
+    if (!window.confirm('Apagar este investimento encerrado do histórico? Os saldos atuais não mudam, mas ele sai do gráfico de evolução.')) return
+    removeClosedInvestment(removeClosedButton.dataset.removeClosedInvestment)
+    render()
+    showToast('Investimento encerrado apagado do histórico.')
     return
   }
 

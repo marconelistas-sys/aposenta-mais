@@ -1,3 +1,4 @@
+import { sanitizeClosedInvestments } from '../domain/investment-redemption.js'
 import { sanitizeBudgetFilterCountries, validBudgetCountry } from '../domain/budget-country.js'
 import { statementItemCountry } from '../domain/statement-country.js'
 import { sanitizeCreditCardBill } from '../domain/credit-card-payments.js'
@@ -304,6 +305,9 @@ export function sanitizePlan(candidate = {}) {
   }
 
   plan.investments = sanitizeInvestments(source.investments)
+  // Fully redeemed investments, stored only when present.
+  const closedInvestments = sanitizeClosedInvestments(source.closedInvestments, plan.investments)
+  if (closedInvestments.length) plan.closedInvestments = closedInvestments
   if (plan.investments.length > 0) {
     plan.currentAssets = plan.investments.reduce((total, investment) => total + investment.amount, 0)
     plan.monthlyContribution = plan.investments.reduce((total, investment) => total + investment.monthlyContribution, 0)
