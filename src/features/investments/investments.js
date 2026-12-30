@@ -1,9 +1,10 @@
 import { state } from '../../app/state.js'
+import { closedInvestmentsSection, redemptionDialog, redemptionList } from './redemption.js'
 import { renderPensionImport } from './pension-import.js'
 import { renderLiquidity, liquidityLabels } from './liquidity.js'
 import { retirementContributionSchedules } from '../../domain/cash-flow.js'
 import { renderBalanceHistory } from '../../shared/balance-history-chart.js'
-import { defaultPortfolioMonths, portfolioBalanceHistory, portfolioWindowRange, windowBalanceRows } from '../../domain/portfolio-balance-history.js'
+import { defaultPortfolioMonths, investmentsWithClosed, portfolioBalanceHistory, portfolioWindowRange, windowBalanceRows } from '../../domain/portfolio-balance-history.js'
 import { activeCalculatedReturn, investmentCalculatedReturn, minimumWindowDays, returnModeOf } from '../../domain/calculated-return.js'
 import { nominalToRealReturn, balanceCurrencyInflation, resolveInvestmentRealReturn, resolveGrossInvestmentRealReturn, investmentAccumulationFactors, investmentAnnualFee, investmentExposureShare } from '../../domain/investment-returns.js'
 import { diagnosePortfolio } from '../../domain/portfolio-diagnostics.js'
@@ -354,7 +355,7 @@ const shortMonth = value => `${value.slice(5, 7)}/${value.slice(0, 4)}`
 
 // Chart of the panel for the chosen period. Also redrawn alone while the
 // slider moves, so the slider itself is never replaced under the pointer.
-export function portfolioEvolutionChart(view = portfolioBalanceHistory(state.plan.investments || [], { currency: state.currency, exchangeRates: state.exchangeRates })) {
+export function portfolioEvolutionChart(view = portfolioBalanceHistory(investmentsWithClosed(state.plan), { currency: state.currency, exchangeRates: state.exchangeRates })) {
   const range = portfolioWindowRange(view.rows)
   const months = range ? Math.min(Math.max(Number(portfolioEvolutionView.months) || defaultPortfolioMonths, range.min), range.max) : null
   const rows = range && months < range.max ? windowBalanceRows(view.rows, months) : view.rows
@@ -378,7 +379,7 @@ function portfolioWindowControl({ range, months, label }) {
 // currency, balance and amount invested, and the realized return.
 // docs/product/evolucao-carteira.md.
 function portfolioEvolutionPanel() {
-  const view = portfolioBalanceHistory(state.plan.investments || [], { currency: state.currency, exchangeRates: state.exchangeRates })
+  const view = portfolioBalanceHistory(investmentsWithClosed(state.plan), { currency: state.currency, exchangeRates: state.exchangeRates })
   const header = `<div class="panel__header"><div><p class="eyebrow">EVOLUÇÃO</p><h2 id="portfolio-evolution-title">Evolução da carteira</h2><p class="portfolio-return__summary">Saldo de todos os investimentos e contas, na moeda do plano, e o valor aportado. A distância entre as linhas é o rendimento do período mostrado.</p></div>${icon('trendUp', 21, 'panel__header-icon')}</div>`
   if (!view.available) return `<section class="panel portfolio-evolution" aria-labelledby="portfolio-evolution-title" data-portfolio-evolution>${header}<p class="portfolio-return__empty">A evolução aparece quando houver saldos em duas datas. Informe ou importe saldos com data: extratos, previdência ou edição de cada investimento.</p></section>`
   const notes = [
@@ -426,7 +427,7 @@ function portfolioReturnPanel() {
   const missing = view.items.filter(item => !item.source && !item.usesDefault).length
   const origins = `<details class="disclosure portfolio-return__origins" data-portfolio-return-origins><summary>Taxa de cada investimento e de onde ela vem</summary><div class="table-scroll" role="region" tabindex="0" aria-labelledby="portfolio-origins-caption"><table class="market-table"><caption id="portfolio-origins-caption">Retorno real ao ano de cada investimento e a origem da taxa em ${first.year}</caption><thead><tr><th scope="col">Investimento</th><th scope="col">Origem da taxa</th><th scope="col">Em ${first.year}</th><th scope="col">Longo prazo</th></tr></thead><tbody>${view.items.map(item => `<tr data-rate-origin="${escapeHtml(item.origin.kind)}"><th scope="row">${escapeHtml(item.name)}</th><td>${escapeHtml(rateOriginText(item.origin, first.year))}</td><td>${rateHtml(item.realReturn)}</td><td>${rateHtml(item.longRun)}</td></tr>`).join('')}</tbody></table></div></details>`
   const coverage = state.valuesHidden ? '' : `<p class="portfolio-return__dates" data-portfolio-measured-share>${formatPercent(view.measuredShare)} da carteira usa rendimento medido pelos saldos. O restante usa taxas informadas e índices oficiais.</p>`
-  const realized = portfolioBalanceHistory(state.plan.investments || [], { currency: state.currency, exchangeRates: state.exchangeRates }).realized
+  const realized = portfolioBalanceHistory(investmentsWithClosed(state.plan), { currency: state.currency, exchangeRates: state.exchangeRates }).realized
   const realizedLine = `<p class="portfolio-return__path" data-portfolio-return-realized><span class="portfolio-return__label">Para comparar, o realizado:</span> ${realizedReturnText(realized)} Veja em Evolução da carteira.</p>`
   return `<section class="panel portfolio-return" aria-labelledby="portfolio-return-title" data-portfolio-return>
     ${header}
@@ -484,6 +485,7 @@ function investmentList() {
             <div><dt>Aporte mensal</dt><dd>${foreignBalance(investment, investment.monthlyContribution, investmentNativeContribution(investment, state.currency))}</dd></div>
             ${linked.length ? `<div><dt>Contribuições vinculadas no Orçamento</dt><dd>${linked.map(item => `<a href="${escapeHtml(budgetReviewLink(item.id, 'pensionInvestmentId'))}" data-route>${escapeHtml(item.description)}</a>`).join('<br>')}<small>Incluídas na projeção deste fundo. O aporte mensal acima é o aporte adicional da Carteira.</small></dd></div>` : ''}
             ${movements.length ? `<div data-investment-movements><dt>Aplicações e resgates no Orçamento</dt><dd>${movements.slice(0, 3).map(item => `${escapeHtml(item.startDate.split('-').reverse().join('/'))} · ${item.type === 'expense' ? 'Aplicação' : 'Resgate'} · ${privateCurrency(item.amount, state.valuesHidden, true, item.currency)}`).join('<br>')}${movements.length > 3 ? `<br>e mais ${movements.length - 3}` : ''}<small>Fora das receitas e despesas. Entram no saldo os posteriores ao último saldo informado manualmente ou por extrato de saldo.</small></dd></div>` : ''}
+            ${redemptionList(investment)}
             <div><dt>Exposição</dt><dd>${escapeHtml(investment.exposureCurrency || state.currency)}${investment.exposureCurrency && investment.exposureCurrency !== state.currency && investmentExposureShare(investment) < 1 ? ` ${preciseRate(investmentExposureShare(investment))}` : ''} · ${regionLabels[investment.region] || regionLabels.domestic}</dd></div>
             <div><dt>Custo anual</dt><dd>${state.valuesHidden ? 'Oculto' : investmentAnnualFee(investment) ? preciseRate(investmentAnnualFee(investment)) : 'Não informado'}</dd></div>
             <div data-investment-calculated-return><dt>Rendimento calculado</dt><dd>${escapeHtml(calculatedStatusText(investment))}</dd></div>
@@ -496,6 +498,7 @@ function investmentList() {
           ${investment.annualRealReturns?.length ? `<details class="disclosure"><summary>Retornos reais por ano (${investment.annualRealReturns.length})</summary>${state.valuesHidden ? '<p>Retornos ocultos.</p>' : `<dl>${investment.annualRealReturns.map(row => `<div><dt>${row.year}</dt><dd>${formatPercent(row.rate)}</dd></div>`).join('')}</dl>`}<p>Anos sem ajuste usam a taxa habitual deste investimento.</p></details>` : ''}
           <div class="investment-card__actions">
             <button class="button button--secondary" type="button" data-edit-investment="${escapeHtml(investment.id)}">Editar</button>
+            ${investment.amount > 0 ? `<button class="button button--secondary" type="button" data-redeem-investment="${escapeHtml(investment.id)}">Resgatar</button>` : ''}
             <button class="text-button text-button--danger" type="button" data-remove-investment="${escapeHtml(investment.id)}">Excluir</button>
           </div>
         </article>
@@ -568,6 +571,8 @@ export function renderInvestments() {
     ${renderPensionImport(state)}
 
     ${firstInvestment ? '' : portfolioSection(investments)}
+    ${closedInvestmentsSection()}
+    ${redemptionDialog}
 
 
     <section class="investment-layout">

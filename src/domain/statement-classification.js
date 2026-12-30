@@ -32,6 +32,9 @@ export function isStatementInvestmentMovement(description) {
   return /\bbb\s+(?:rende\s+facil|rf\s+lp\s+high)\b/.test(text)
     || /^(?:\d+\s*[-.]?\s*)?(?:aplicacao|aplicacoes|resgate)(?:\s|$)/.test(text)
     || /\b(?:aplicacao|aplicacoes|resgate)\s+(?:automatic[ao]s?|de investimentos?|em investimentos?|de fundos?|de cdb|de rdb)\b/.test(text)
+    // The movement word anywhere, only next to the name of a product.
+    || (/\b(?:resgates?|aplicac(?:ao|oes))\b/.test(text) && /\b(?:cdb|rdb|lc[ai]|fundos?|renda fixa|multimercado|tesouro (?:direto|selic|ipca|prefixado)|bb (?:mm|rf))\b/.test(text))
+    || (/\bvencimento\b/.test(text) && /\b(?:cdb|rdb|lc[ai]|tesouro (?:direto|selic|ipca|prefixado))\b/.test(text))
 }
 const noise = new Set('warenbezug und dienstleistungen belastung gutschrift e banking ref nr tkb debit mastercard zahlung dauerauftrag originalbetrag wahrungskurs mitteilung ag gmbh schweiz www com ch per debitkarte pagamento payment compra purchase kartenzahlung xxxx reference referencia referenz transaction transacao'.split(' '))
 function words(description) {

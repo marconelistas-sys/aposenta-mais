@@ -1,3 +1,4 @@
+import { closeInvestment, redeemInvestment, sanitizeClosedInvestments } from '../domain/investment-redemption.js'
 import { previewInvestmentBalances } from '../domain/statement-investment-balances.js'
 import { accountBalanceKey, applyAccountBalances, previewAccountBalances } from '../domain/statement-account-balances.js'
 import { applyPensionBalance } from '../domain/pension-balance-import.js'
@@ -32,7 +33,7 @@ import { upsertGoalsHistory } from '../domain/goal-settings.js'
 import { validatePulseReferences } from '../domain/pulse-index.js'
 import { upsertWealthHistory, wealthSnapshot } from '../domain/wealth-history.js'
 import { applyMarketAssumptions } from '../domain/market-assumptions.js'
-import { recordBalanceSnapshot } from '../domain/calculated-return.js'
+import { recordBalanceSnapshot, refreshHistoryFlows } from '../domain/calculated-return.js'
 import { applyPortfolioDefaultReturn, defaultReturnSources, effectiveDefaultReturnSource, validateReturnSource } from '../domain/portfolio-return.js'
 
 const unavailableStorage = {
@@ -259,6 +260,42 @@ export function removeInvestment(id) {
   })
 }
 
+// One operation: nothing is saved when any value is invalid.
+let lastRedemption = null
+
+export function previewRedemption(input) {
+  return redeemInvestment(state.plan, input, { currency: state.currency, exchangeRates: state.exchangeRates, items: state.cashFlow.items }).summary
+}
+
+export function registerRedemption(input) {
+  const result = redeemInvestment(state.plan, input, { currency: state.currency, exchangeRates: state.exchangeRates, items: state.cashFlow.items })
+  const investments = sanitizeInvestments(result.investments)
+  if (investments.length !== result.investments.length) throw new TypeError('Saldo de investimento inválido. Nenhuma alteração foi salva.')
+  const before = state.plan
+  const method = state.plan.finappMethod || {}
+  updatePlan({
+    investments,
+    ...(result.closedInvestments.length ? { closedInvestments: result.closedInvestments } : {}),
+    ...(result.summary.closes ? { finappMethod: { ...method, releases: (method.releases || []).filter(row => row.investmentId !== input.id) } } : {}),
+    ...investmentTotals(investments)
+  })
+  lastRedemption = { before, after: state.plan }
+  return result.summary
+}
+
+// Only right after the redemption: any other change to the plan ends it.
+export function undoRedemption() {
+  if (!lastRedemption || state.plan !== lastRedemption.after) throw new Error('O plano mudou depois do resgate. Corrija os saldos em Editar.')
+  state.plan = lastRedemption.before
+  lastRedemption = null
+  state.lastUpdatedAt = new Date().toISOString()
+  saveState()
+}
+
+export function removeClosedInvestment(id) {
+  updatePlan({ closedInvestments: (state.plan.closedInvestments || []).filter(item => item.id !== id) })
+}
+
 export function importPensionBalance(snapshot, investmentId) {
   const plan = applyPensionBalance(state.plan, snapshot, investmentId, state.currency, state.exchangeRates, { items: state.cashFlow.items })
   updatePlan(plan)
@@ -331,8 +368,8 @@ export function importCashFlowItems(items) {
   return importedCount
 }
 
-export function upsertStatementItems(items, { investmentBalances = [], accountBalances = [], allowUndatedBalances = false } = {}) {
-  if (!Array.isArray(items) || (!items.length && !investmentBalances.length && !accountBalances.length)) throw new TypeError('Nenhum lançamento selecionado.')
+export function upsertStatementItems(items, { investmentBalances = [], accountBalances = [], closedInvestments = [], allowUndatedBalances = false } = {}) {
+  if (!Array.isArray(items) || (!items.length && !investmentBalances.length && !accountBalances.length && !closedInvestments.length)) throw new TypeError('Nenhum lançamento selecionado.')
   const balances = previewInvestmentBalances(investmentBalances, state.plan.investments || [], { currency: state.currency, exchangeRates: state.exchangeRates, allowUndated: allowUndatedBalances })
   // Closing balances are checked again against the current Carteira, with the targets chosen in the review.
   const accountRows = previewAccountBalances(accountBalances, balances.investments, { currency: state.currency, targets: new Map(accountBalances.map(row => [accountBalanceKey(row), row.target])) })
@@ -363,15 +400,30 @@ export function upsertStatementItems(items, { investmentBalances = [], accountBa
   const movementUpdates = [...portfolio.changed].filter(id => !createdIds.has(id) && !balances.updates.some(row => row.investmentId === id)).length
   const accountChanges = accounts.updated + accounts.created
   const portfolioChanged = balances.updates.length || accountChanges || linking.created || portfolio.changed.size
-  const investments = sanitizeInvestments(portfolio.investments).map(investment => {
+  const flowOptions = { currency: state.currency, exchangeRates: state.exchangeRates }
+  const updatedInvestments = sanitizeInvestments(portfolio.investments).map(investment => {
+    if (touched.includes(investment.id)) investment = refreshHistoryFlows(investment, plan.items, flowOptions)
     // Only balances read from the statement are real points. A balance derived from movements has no yield.
     if (!balances.updates.some(row => row.investmentId === investment.id)) return investment
     const reported = balances.investments.find(row => row.id === investment.id)
-    const history = recordBalanceSnapshot(reported, (state.plan.investments || []).find(row => row.id === investment.id), { items: plan.items, currency: state.currency, exchangeRates: state.exchangeRates })
+    const history = recordBalanceSnapshot({ ...reported, ...(investment.balanceHistory ? { balanceHistory: investment.balanceHistory } : {}) }, (state.plan.investments || []).find(row => row.id === investment.id), { items: plan.items, currency: state.currency, exchangeRates: state.exchangeRates })
     return { ...investment, balanceHistory: history }
   })
-  if (portfolioChanged && investments.length !== portfolio.investments.length) throw new TypeError('Saldo de investimento inválido. Nenhuma alteração foi salva.')
-  const nextPlan = portfolioChanged ? withPortfolioDefaultReturn({ ...state.plan, investments, ...investmentTotals(investments) }) : state.plan
+  if (updatedInvestments.length !== portfolio.investments.length) throw new TypeError('Saldo de investimento inválido. Nenhuma alteração foi salva.')
+  const closing = new Map(closedInvestments.map(row => [row.investmentId, row.asOfDate]))
+  const closed = [...closing].map(([id, date]) => {
+    // The balance before this import: linked redemptions in it already lowered the current one.
+    const previous = (state.plan.investments || []).find(item => item.id === id)
+    if (!previous || !updatedInvestments.some(item => item.id === id)) throw new TypeError('O investimento a encerrar não existe mais. Revise a importação.')
+    return closeInvestment(previous, date, { ...flowOptions, items: plan.items })
+  })
+  const investments = updatedInvestments.filter(item => !closing.has(item.id))
+  const flowsChanged = JSON.stringify(investments) !== JSON.stringify(state.plan.investments || [])
+  const method = state.plan.finappMethod || {}
+  const nextPlan = portfolioChanged || flowsChanged || closed.length ? withPortfolioDefaultReturn({
+    ...state.plan, investments, ...investmentTotals(investments),
+    ...(closed.length ? { closedInvestments: sanitizeClosedInvestments([...(state.plan.closedInvestments || []), ...closed], investments), finappMethod: { ...method, releases: (method.releases || []).filter(row => !closing.has(row.investmentId)) } } : {})
+  }) : state.plan
   // A reimported payment classified as something else leaves its asset. The merge would keep the old link.
   const unlinked = new Set(items.filter(item => item.assetPurchaseUnlink).map(item => item.statementImportKey))
   const purchases = reconcileAssetPurchases(plan.items.map(item => {
@@ -384,7 +436,7 @@ export function upsertStatementItems(items, { investmentBalances = [], accountBa
   appStorage.setItem(storageKeys.current, JSON.stringify(next))
   Object.assign(state, next)
   const assetLinked = validated.filter(item => item.assetPurchaseId).length
-  return { added: plan.added, updated: plan.updated, ...(assetLinked ? { assetLinked } : {}), ...(assetLinking.created ? { assetCreated: assetLinking.created } : {}), ...(balances.updates.length || movementUpdates ? { investmentUpdated: balances.updates.length + movementUpdates } : {}), ...(linking.created ? { investmentCreated: linking.created } : {}), ...(accountChanges ? { accountUpdated: accountChanges } : {}) }
+  return { added: plan.added, updated: plan.updated, ...(assetLinked ? { assetLinked } : {}), ...(assetLinking.created ? { assetCreated: assetLinking.created } : {}), ...(balances.updates.length || movementUpdates ? { investmentUpdated: balances.updates.length + movementUpdates } : {}), ...(closed.length ? { investmentClosed: closed.length } : {}), ...(linking.created ? { investmentCreated: linking.created } : {}), ...(accountChanges ? { accountUpdated: accountChanges } : {}) }
 }
 
 // Linked movements define the balance together with its base. Any change to
@@ -393,7 +445,7 @@ function recomputeLinkedInvestments(items, ids, investments = state.plan.investm
   const scope = ids.filter(Boolean)
   if (!scope.length) return null
   const portfolio = recomputeInvestmentMovements(investments, items, { currency: state.currency, exchangeRates: state.exchangeRates, ids: scope })
-  const next = sanitizeInvestments(portfolio.investments)
+  const next = sanitizeInvestments(portfolio.investments).map(investment => scope.includes(investment.id) ? refreshHistoryFlows(investment, items, { currency: state.currency, exchangeRates: state.exchangeRates }) : investment)
   if (next.length !== portfolio.investments.length) throw new TypeError('Saldo de investimento inválido. Nenhuma alteração foi salva.')
   state.plan = withPortfolioDefaultReturn({ ...state.plan, investments: next, ...investmentTotals(next) })
   return portfolio

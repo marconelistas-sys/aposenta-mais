@@ -25,7 +25,7 @@ export function pdfTextLines(items) {
 
 export async function readStatementFile(file, options = {}) {
   if (!file || !file.size || file.size > 1024 * 1024) throw new TypeError('Selecione um arquivo de até 1 MB.')
-  let text, sourceAccount, format, period, internalTransferReferences, creditCardBill, investmentBalances, accountBalances
+  let text, sourceAccount, format, period, internalTransferReferences, creditCardBill, investmentBalances, accountBalances, investmentsListed
   const xlsx = /\.xlsx$/i.test(file.name) || file.type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
   const pdf = /\.pdf$/i.test(file.name) || file.type === 'application/pdf'
   const rawText = xlsx ? '' : pdf ? await readPdfText(file) : await readText(file)
@@ -48,6 +48,7 @@ export async function readStatementFile(file, options = {}) {
     creditCardBill = parsed.creditCardBill
     investmentBalances = parsed.investmentBalances
     accountBalances = parsed.accountBalances
+    investmentsListed = parsed.investmentsListed
     internalTransferReferences = parsed.internalTransferReferences
   } else {
     text = rawText
@@ -58,6 +59,7 @@ export async function readStatementFile(file, options = {}) {
   if (period) inspection.period = period
   if (creditCardBill) inspection.creditCardBill = creditCardBill
   if (investmentBalances) inspection.investmentBalances = investmentBalances
+  if (investmentsListed && sourceAccount && period?.end) inspection.investmentCoverage = { sourceAccount, asOfDate: period.end }
   // Closing balance of each account and currency, at the end of the statement period.
   if (accountBalances?.length && sourceAccount && period?.end) inspection.accountBalances = accountBalances.map(row => ({ ...row, bank: format, sourceAccount, asOfDate: period.end }))
   if (internalTransferReferences?.size) {

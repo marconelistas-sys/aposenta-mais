@@ -2,7 +2,7 @@
 
 ## Status
 
-Concebido em 2026-11-12. Não implementado. Datas de entrega dependem da estimativa do desenvolvimento. A avaliação de UX é escrita em paralelo: [avaliacao-ux-resgate.md](avaliacao-ux-resgate.md) (pode ainda não existir quando este documento for lido).
+Concebido em 2026-11-12. O caminho manual (B) foi implementado em 2026-12-30, com as regras de [resgate-de-investimento.md](resgate-de-investimento.md). A detecção pelo extrato (A) segue como está. Datas de entrega dependem da estimativa do desenvolvimento. A avaliação de UX é escrita em paralelo: [avaliacao-ux-resgate.md](avaliacao-ux-resgate.md) (pode ainda não existir quando este documento for lido).
 
 Rótulos: [fato] verificado lendo o código ou os testes; [suposição] decisão sem dado; [hipótese] número ou comportamento sem medição; [validar] decisão do dono, que pode revertê-la; [verificar no navegador] depende da renderização real. Não houve teste com usuários. Nenhum número de produto aqui foi medido: os de RICE são estimativas do PO.
 

@@ -6,15 +6,15 @@
  * Educativo: não é recomendação de investimento.
  */
 import { investmentCalculatedReturn, sanitizeBalanceHistory } from './calculated-return.js'
-import { portfolioBalanceHistory } from './portfolio-balance-history.js'
+import { investmentsWithClosed, portfolioBalanceHistory } from './portfolio-balance-history.js'
 import { applyAnnualFee, investmentAnnualFee, investmentCdiNominalReturn, investmentInflation, nominalToRealReturn, resolveGrossInvestmentRealReturn } from './investment-returns.js'
 import { investmentBalanceCurrency } from './investment-currency.js'
 
 // Realized return of the whole portfolio: the summed balance history, the same
 // as Evolução da carteira, deflated by the inflation of the plan currency.
 function portfolioRealized(plan, { currency, year, indicators, exchangeRates }) {
-  if (!exchangeRates && (plan?.investments || []).some(item => investmentBalanceCurrency(item, currency) !== currency)) return null
-  const view = portfolioBalanceHistory(plan?.investments || [], { currency, exchangeRates })
+  if (!exchangeRates && investmentsWithClosed(plan).some(item => investmentBalanceCurrency(item, currency) !== currency)) return null
+  const view = portfolioBalanceHistory(investmentsWithClosed(plan), { currency, exchangeRates })
   if (!view.available || view.realized.status !== 'ok') return null
   const inflation = realizedInflation({ currency }, plan, { currency, year, indicators })
   return {

@@ -13,7 +13,7 @@ function file(description, amount = -100, reference = 'investment-1') {
 }
 
 test('identifica aplicações e resgates pelo histórico completo, em ambos os sentidos', () => {
-  for (const description of ['BB RF LP High', 'BB Rende Fácil', 'Aplicação CDB', 'Resgate de fundos', 'Aplicações automáticas', '123 Aplicação em investimentos', `${'Detalhes '.repeat(10)}BB RF LP High`]) {
+  for (const description of ['BB RF LP High', 'BB Rende Fácil', 'Aplicação CDB', 'Resgate de fundos', 'Aplicações automáticas', '123 Aplicação em investimentos', 'CDB resgate antecipado', 'BB MM Resgate', 'Vencimento CDB', 'Tesouro Direto resgate', `${'Detalhes '.repeat(10)}BB RF LP High`]) {
     for (const amount of [-100, 100]) {
       const row = reviewStatementImport(file(description, amount).inspection).rows[0]
       assert.equal(row.internalTransfer, true, description)
@@ -25,7 +25,7 @@ test('identifica aplicações e resgates pelo histórico completo, em ambos os s
 })
 
 test('mantém rendimentos, juros, dividendos e custos no orçamento', () => {
-  for (const description of ['Juros CDB', 'Dividendos', 'Rendimentos BB RF LP High', 'IOF resgate BB RF LP High', 'Tarifa aplicação', 'Imposto sobre resgate', 'Salário', 'Pagamento aplicativo']) {
+  for (const description of ['Juros CDB', 'Dividendos', 'Rendimentos BB RF LP High', 'IOF resgate BB RF LP High', 'Tarifa aplicação', 'Imposto sobre resgate', 'Salário', 'Pagamento aplicativo', 'Compra de CDB livraria', 'Vencimento fatura', 'Pontos resgate loja', 'IOF CDB resgate']) {
     const row = reviewStatementImport(file(description).inspection).rows[0]
     assert.equal(row.internalTransfer, false, description)
     assert.equal(transferBudgetAmount(row.item), 100)
