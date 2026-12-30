@@ -1,6 +1,6 @@
 import { currencies } from '../shared/currencies.js'
 import { convertCurrency } from '../shared/exchange-rates.js'
-import { isStatementBankAccount, recordBalanceSnapshot, sanitizeBalanceHistory } from './calculated-return.js'
+import { isStatementBankAccount, periodFlow, recordBalanceSnapshot, sanitizeBalanceHistory } from './calculated-return.js'
 import { investmentBalanceCurrency, investmentNativeAmount, investmentNativeContribution, round2, syncInvestmentCurrencies } from './investment-currency.js'
 import { investmentLimit } from './statement-investment-movements.js'
 
@@ -64,6 +64,22 @@ function withTransfer(investment, previous, transfer, options) {
   const same = history.find(row => row.date === date)
   history = [...history.filter(row => row.date !== date), { date, amount: 0, flow: 0, transfer: round2((same?.transfer || 0) + transfer) }]
   return { ...investment, balanceHistory: recordBalanceSnapshot({ ...investment, balanceHistory: history }, null, options) }
+}
+
+// An application the latest statement no longer lists, confirmed as closed. The
+// whole balance left on that date: linked redemptions explain it, the rest is
+// money out, never a loss. Its destination is the account of the statement.
+export function closeInvestment(investment, date, { currency, exchangeRates, items = [] } = {}) {
+  if (items.some(item => item.pensionInvestmentId === investment.id)) throw new TypeError(`Desvincule as contribuições previdenciárias de ${investment.name} antes de encerrar.`)
+  if (!validDate(date) || (investment.balanceAsOf && date < investment.balanceAsOf)) throw new RangeError(`O saldo de ${investment.name} é mais recente que o extrato.`)
+  const amount = round2(investmentNativeAmount(investment, currency))
+  const options = { items, currency, exchangeRates }
+  const since = sanitizeBalanceHistory(investment.balanceHistory).filter(row => row.date < date).at(-1)?.date || investment.balanceAsOf
+  const linked = since && items.some(item => item.statementInternalTransfer && item.statementInvestmentId === investment.id && item.startDate > since && item.startDate <= date)
+  const out = linked ? -periodFlow(investment, items, since, date, { currency, exchangeRates }).flow : 0
+  const left = out >= amount * 0.95 ? 0 : round2(amount - Math.max(0, out))
+  const { balanceHistory } = withTransfer(withBalance(investment, 0, date, currency), investment, -left, { ...options, ignoreContribution: true })
+  return { id: investment.id, name: investment.name, assetClass: investment.assetClass, currency: investmentBalanceCurrency(investment, currency), closedAt: date, closedAmount: amount, amount: 0, balanceHistory }
 }
 
 /**

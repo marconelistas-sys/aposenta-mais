@@ -36,3 +36,21 @@ A saída e a entrada ficam em `balanceHistory`, no campo `transfer`, incluídas 
 
 - Mandar o saldo para a conta ao excluir: cria dinheiro falso quando o cadastro foi um erro.
 - Só melhorar o aviso: a pessoa teria de ajustar a conta à mão.
+
+## Saldos e resgates lidos do extrato
+
+Pedido do dono em 2026-12-30: conferir se o saldo e os resgates seguem o extrato mais atual.
+
+| Assunto | Regra |
+|---|---|
+| Fonte do saldo | Seção "Aplicações Financeiras" do PDF do Banco do Brasil, na data final do período. O Excel não traz esse saldo |
+| Qual extrato vale | O de data mais nova, em qualquer ordem de importação |
+| Mesma data | O extrato substitui o saldo calculado por movimentos. Se o saldo foi digitado, veio de outro extrato ou de Resgatar, a pessoa confirma |
+| Movimento detectado | Vem marcado quando corresponde a um só investimento com saldo datado. Pode ser desmarcado |
+| Já registrado em Resgatar | Vem desmarcado, com aviso, se está a até 5 dias e entre 70% e 100% do valor |
+| Queda sem resgate | Aviso na revisão quando mais de 5% do saldo cai sem explicação, porque contaria como prejuízo |
+| Resgate importado depois | Corrige o fluxo dos períodos já gravados no histórico |
+| Aplicação que some da lista | A revisão pergunta se foi encerrada. Nada é zerado sem confirmação. Só vale para aplicações já atualizadas por extrato da mesma conta |
+| Textos reconhecidos | Resgate ou aplicação ao lado do nome de um produto (CDB, RDB, LCI, LCA, fundo, Tesouro, BB MM, BB RF), e vencimento de CDB, RDB, LCI, LCA ou Tesouro. Juros, IOF, imposto e tarifas ficam no orçamento |
+
+Os limites de 5 dias, 70% e 5% são escolhas do desenvolvimento, sem medição em extratos reais.

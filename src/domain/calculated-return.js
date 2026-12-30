@@ -93,6 +93,22 @@ export function recordBalanceSnapshot(investment, previous, { items = [], curren
   return sanitizeBalanceHistory(history)
 }
 
+// Movements linked after a balance was recorded still explain it: the flow of
+// each period follows them. Points with a redemption registered in the
+// Carteira keep their flow, so the same money never counts twice.
+export function refreshHistoryFlows(investment, items, options = {}) {
+  const history = sanitizeBalanceHistory(investment?.balanceHistory)
+  if (history.length < 2 || isStatementBankAccount(investment)) return investment
+  const linked = items.filter(item => item.statementInternalTransfer && item.statementInvestmentId === investment.id)
+  if (!linked.length) return investment
+  const bare = { ...investment, monthlyContribution: 0, nativeMonthlyContribution: 0 }
+  return { ...investment, balanceHistory: history.map((row, index) => {
+    if (!index || row.transfer || !linked.some(item => item.startDate > history[index - 1].date && item.startDate <= row.date)) return row
+    const { estimated, ...rest } = row
+    return { ...rest, flow: periodFlow(bare, linked, history[index - 1].date, row.date, options).flow }
+  }) }
+}
+
 // The reported balance is always the last point of its history. Repairs
 // balances saved by imports that did not record the point (pension and bank
 // account balances, before 2026-12). A balance derived from movements linked

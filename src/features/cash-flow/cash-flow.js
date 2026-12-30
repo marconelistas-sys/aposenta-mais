@@ -387,6 +387,7 @@ function statementInvestmentTarget(row) {
             ${investments.length ? `<optgroup label="Atualizar o saldo de">${investments.map(investment => `<option value="${escapeHtml(investment.id)}" ${target === investment.id ? 'selected' : ''}>${escapeHtml(investment.name)}</option>`).join('')}</optgroup>` : ''}
           </select>
         </label>
+        ${row.registeredRedemption ? '<small class="statement-balance-warning">Parece um resgate que você já registrou na Carteira. Se for o mesmo, deixe a linha desmarcada para não descontar duas vezes.</small>' : ''}
         <small>${target === 'new' ? 'O investimento entra na Carteira com este valor. Classe, liquidez e retorno ficam para você completar.' : target ? `${row.item.type === 'expense' ? 'Soma ao' : 'Subtrai do'} saldo, se o movimento for posterior ao último saldo informado manualmente ou por extrato de saldo.` : 'O movimento fica registrado fora do orçamento. Você pode vinculá-lo a um investimento ao reimportar.'}</small>`
 }
 
@@ -487,8 +488,8 @@ export function statementReviewDialog(review) {
 
         ${review.files?.some(file => file.inspection.format) ? `<p class="statement-review-privacy">Formato detectado: ${[...new Set(review.files.map(file => file.inspection.format === 'bvk' ? 'BVK (CHF)' : file.inspection.format === 'bb' ? 'Banco do Brasil (BRL)' : file.inspection.format === 'tkb' ? 'TKB' : file.inspection.format === 'yuh' ? 'Yuh' : file.inspection.format === 'swissquote' ? 'Swissquote' : file.inspection.format === 'ourocard' ? 'Fatura Ourocard (BRL)' : file.inspection.format === 'n26' ? 'N26 (EUR)' : file.inspection.format === 'rendimento' ? 'Banco Rendimento (BRL)' : file.inspection.format === 'inter' ? 'Banco Inter (BRL)' : 'Texto/OFX'))].join(' · ')}.</p>` : ''}
         ${review.files?.some(file => file.inspection.format === 'ourocard') ? '<p class="statement-review-privacy">Fatura Ourocard: compras e créditos são importados em BRL. Saldo anterior e pagamentos da fatura ficam fora do orçamento. Compras parceladas usam apenas a parcela desta fatura, no vencimento. Parcelas futuras não são criadas.</p>' : ''}
-        <p class="statement-review-privacy">Para indicar um investimento, escolha Investimento: aplicação ou resgate na categoria da linha. ${review.internalTransferCount ? 'Aplicações e resgates ficam fora do orçamento. Marque os que deseja importar e escolha, em Na Carteira, o investimento a atualizar ou crie um novo para completar os detalhes depois.' : ''}</p>
-        ${renderStatementInvestmentReview(review.investmentBalanceRows, state)}
+        <p class="statement-review-privacy">Para indicar um investimento, escolha Investimento: aplicação ou resgate na categoria da linha. ${review.internalTransferCount ? 'Aplicações e resgates ficam fora do orçamento. Os que correspondem a um investimento com saldo datado já vêm marcados. Nos demais, marque e escolha, em Na Carteira, o investimento a atualizar ou crie um novo para completar os detalhes depois.' : ''}</p>
+        ${renderStatementInvestmentReview(review.investmentBalanceRows, state, { missing: review.missingInvestmentRows, falls: review.balanceFalls })}
         ${renderStatementAccountReview(review.accountBalanceRows, { unlinkedCash: review.unlinkedCash, state })}
         <section class="statement-preview" aria-labelledby="statement-preview-title">
           <div class="statement-preview__header">
@@ -537,6 +538,7 @@ export function updateStatementReviewDialog(root, review) {
   const activeFileFocused = dialog.contains(document.activeElement) && document.activeElement.matches('[data-statement-active-file]')
   const checkedRow = dialog.contains(document.activeElement) ? document.activeElement.dataset.statementRow : null
   const balanceKey = dialog.contains(document.activeElement) ? document.activeElement.dataset.statementInvestmentBalance : null
+  const missingKey = dialog.contains(document.activeElement) ? document.activeElement.dataset.statementMissingInvestment : null
   const categoryRow = dialog.contains(document.activeElement) ? document.activeElement.dataset.statementCategory : null
   const accountRow = dialog.contains(document.activeElement) ? document.activeElement.dataset.statementAccountTarget : null
   const mappingOpen = dialog.querySelector('[data-statement-mapping-details]')?.open
@@ -549,6 +551,7 @@ export function updateStatementReviewDialog(root, review) {
   if (activeFileFocused) dialog.querySelector('[data-statement-active-file]')?.focus({ preventScroll: true })
   if (checkedRow) dialog.querySelector(`[data-statement-row="${checkedRow}"]`)?.focus({ preventScroll: true })
   if (balanceKey) [...dialog.querySelectorAll('[data-statement-investment-balance]')].find(node => node.dataset.statementInvestmentBalance === balanceKey)?.focus({ preventScroll: true })
+  if (missingKey) [...dialog.querySelectorAll('[data-statement-missing-investment]')].find(node => node.dataset.statementMissingInvestment === missingKey)?.focus({ preventScroll: true })
   if (categoryRow) dialog.querySelector(`[data-statement-category="${categoryRow}"]`)?.focus({ preventScroll: true })
   if (accountRow) [...dialog.querySelectorAll('[data-statement-account-target]')].find(node => node.dataset.statementAccountTarget === accountRow)?.focus({ preventScroll: true })
   if (field) dialog.querySelector(`[data-statement-mapping="${field}"]`)?.focus({ preventScroll: true })

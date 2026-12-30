@@ -1,4 +1,5 @@
 import { bbInvestmentBalances } from './statement-investment-balances.js'
+import { bbListsInvestments } from './statement-investment-balances.js'
 import { isStatementInvestmentMovement } from './statement-classification.js'
 
 // Parse only the statement table. Document text never supplies instructions.
@@ -128,6 +129,7 @@ export function parseBbStatement(text) {
     format: 'bb', sourceAccount, period: { start, end },
     accountBalances: [{ currency: 'BRL', amount: balance / 100 }],
     investmentBalances: bbInvestmentBalances(text, { sourceAccount, asOfDate: end }),
+    investmentsListed: bbListsInvestments(text),
     internalTransferReferences: new Set(rows.filter(row => isStatementInvestmentMovement(row.description)).map(row => row.reference)),
     text: ['data;descricao;valor;moeda;referencia', ...rows.map(row => `${row.date};${quote(row.description)};${(row.amount / 100).toFixed(2)};BRL;${quote(row.reference)}`)].join('\n')
   }

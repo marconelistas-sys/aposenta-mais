@@ -1,6 +1,6 @@
 import { budgetCountryView, budgetCountryState } from './shared/budget-country.js'
 import { budgetFilterCurrency, validBudgetCountry } from './domain/budget-country.js'
-import { previewInvestmentBalances } from './domain/statement-investment-balances.js'
+import { balanceFallWarnings, missingInvestments, previewInvestmentBalances } from './domain/statement-investment-balances.js'
 import { previewAccountBalances, unlinkedCashItems } from './domain/statement-account-balances.js'
 import { bindPensionImport } from './features/investments/pension-import.js'
 import { bindRedemption } from './features/investments/redemption.js'
@@ -22,7 +22,7 @@ import { bindBudgetCategoriesInteractions, budgetCategoriesView } from './featur
 import { bindBudgetPlannedBalanceInteractions } from './features/cash-flow/budget-planned-balance.js'
 import { bindBudgetYearToDateInteractions } from './features/cash-flow/budget-year-to-date.js'
 import { reviewStatementBatch, statementBatchLimit } from './domain/statement-batch.js'
-import { suggestStatementInvestment, newInvestmentTarget } from './domain/statement-investment-movements.js'
+import { autoSelectsMovement, matchesRegisteredRedemption, suggestStatementInvestment, newInvestmentTarget } from './domain/statement-investment-movements.js'
 import { cashFlowItemLimit } from './shared/limits.js'
 import { readStatementFile } from './domain/statement-file.js'
 import { openReviewTarget } from './app/review-navigation.js'
@@ -647,15 +647,18 @@ function statementReviewView() {
       item: { ...row.item, categoryId: category.id, categoryOrigin: 'confirmed' },
       classification: { categoryId: category.id, confidence: 1, needsReview: false, reason: 'Categoria confirmada por você', origin: 'confirmed' }
     }
-    // Detected applications stay out unless marked. Rows you mark as investment are imported.
+    // Detected applications come selected when they surely belong to one dated
+    // investment. The others stay out unless marked. Unmarking always wins.
     if (row.item?.statementInternalTransfer) {
       const marked = override === investmentChoice
       const key = row.item.statementImportKey
       const target = statementReviewState.investmentTargets.get(key) ?? (suggestStatementInvestment(row.item, investments, state.cashFlow.items) || (marked && row.item.type === 'expense' ? newInvestmentTarget : ''))
-      const included = marked || statementReviewState.includedRows.has(row.rowNumber)
+      const investment = investments.find(item => item.id === target)
+      const included = marked || statementReviewState.includedRows.has(row.rowNumber) || autoSelectsMovement(row.item, investment)
       row = {
         ...row,
         internalTransfer: true,
+        registeredRedemption: Boolean(investment) && matchesRegisteredRedemption(row.item, investment),
         investmentMarked: marked,
         item: { ...row.item, ...(target ? { statementInvestmentTarget: target } : {}) },
         classification: { categoryId: row.item.categoryId, confidence: 1, needsReview: false, origin: marked ? 'confirmed' : 'automatic', reason: 'Aplicação ou resgate de investimento. Não compõe o orçamento.' }
@@ -674,8 +677,15 @@ function statementReviewView() {
     row.item = { ...row.item, creditCardPaymentLink: linked?.creditCardPaymentLink, creditCardPaymentStatus: linked?.creditCardPaymentStatus }
   }
   const balancePreview = previewInvestmentBalances(statementReviewState.files.flatMap(file => file.inspection.investmentBalances || []), state.plan.investments || [], { currency: state.currency, exchangeRates: state.exchangeRates, allowUndated: true })
-  const investmentBalanceRows = balancePreview.rows.map(row => ({ ...row, selected: row.status === 'update' && (row.previousDate ? !statementReviewState.excludedInvestmentBalances?.has(row.key) : statementReviewState.initialInvestmentBalances?.has(row.key) === true) }))
+  const investmentBalanceRows = balancePreview.rows.map(row => ({ ...row, selected: row.status === 'update' && (row.previousDate && !row.confirm ? !statementReviewState.excludedInvestmentBalances?.has(row.key) : statementReviewState.initialInvestmentBalances?.has(row.key) === true) }))
   const investmentBalances = investmentBalanceRows.filter(row => row.selected)
+  const missingInvestmentRows = missingInvestments(statementReviewState.files.map(file => file.inspection.investmentCoverage).filter(Boolean), statementReviewState.files.flatMap(file => file.inspection.investmentBalances || []), state.plan.investments || [], { currency: state.currency, exchangeRates: state.exchangeRates }).map(row => ({ ...row, selected: statementReviewState.closedInvestments.has(row.key) }))
+  const closedInvestments = missingInvestmentRows.filter(row => row.selected)
+  const reviewKeys = new Set(rows.filter(row => row.item).map(row => row.item.statementImportKey))
+  const balanceFalls = balanceFallWarnings(investmentBalanceRows, [
+    ...state.cashFlow.items.filter(item => item.statementInternalTransfer && item.statementInvestmentId && !reviewKeys.has(item.statementImportKey)).map(item => ({ type: item.type, amount: item.amount, currency: item.currency, date: item.startDate, investmentId: item.statementInvestmentId, selected: true })),
+    ...rows.filter(row => row.internalTransfer && !row.duplicate).map(row => ({ type: row.item.type, amount: row.item.amount, currency: row.item.currency, date: row.item.startDate, investmentId: row.item.statementInvestmentTarget || '', selected: row.selected }))
+  ])
   const accountBalanceRows = previewAccountBalances(statementReviewState.files.flatMap(file => file.inspection.accountBalances || []), state.plan.investments || [], { currency: state.currency, targets: statementReviewState.accountTargets })
   const accountBalances = accountBalanceRows.filter(row => row.selected)
   const selectedCount = rows.filter((row) => row.selected).length
@@ -695,7 +705,10 @@ function statementReviewView() {
     selectedCount,
     investmentBalanceRows,
     investmentBalances,
-    investmentUpdateCount: investmentBalances.length + accountBalances.length,
+    missingInvestmentRows,
+    closedInvestments,
+    balanceFalls,
+    investmentUpdateCount: investmentBalances.length + accountBalances.length + closedInvestments.length,
     accountBalanceRows,
     accountBalances,
     unlinkedCash: unlinkedCashItems(state.plan.investments || []),
@@ -2257,6 +2270,14 @@ document.addEventListener('change', async (event) => {
     updateStatementReviewDialog(app, statementReviewView())
     return
   }
+  if (event.target.matches('[data-statement-missing-investment]')) {
+    if (!statementReviewState) return
+    const key = event.target.dataset.statementMissingInvestment
+    if (event.target.checked) statementReviewState.closedInvestments.add(key)
+    else statementReviewState.closedInvestments.delete(key)
+    updateStatementReviewDialog(app, statementReviewView())
+    return
+  }
   if (event.target.matches('[data-statement-investment-balance]')) {
     if (!statementReviewState) return
     const key = event.target.dataset.statementInvestmentBalance
@@ -2347,7 +2368,7 @@ document.addEventListener('change', async (event) => {
       return
     }
     const generation = ownedStorage.generation
-    const batch = { files: [], activeFile: 0, loading: true, expectedFiles: files.length, excludedRows: new Set(), excludedInvestmentBalances: new Set(), initialInvestmentBalances: new Set(), accountTargets: new Map(), categoryOverrides: new Map(), investmentTargets: new Map(), assetTargets: new Map(), includedRows: new Set() }
+    const batch = { files: [], activeFile: 0, loading: true, expectedFiles: files.length, excludedRows: new Set(), excludedInvestmentBalances: new Set(), initialInvestmentBalances: new Set(), closedInvestments: new Set(), accountTargets: new Map(), categoryOverrides: new Map(), investmentTargets: new Map(), assetTargets: new Map(), includedRows: new Set() }
     statementReviewState = batch
     showToast(`Lendo e classificando ${files.length} extratos...`)
     try {
@@ -2834,7 +2855,7 @@ document.addEventListener('submit', async (event) => {
     }
     const items = review.rows.filter((row) => row.selected).map((row) => row.item)
     try {
-      const result = upsertStatementItems(items, { investmentBalances: review.investmentBalances, accountBalances: review.accountBalances, allowUndatedBalances: true })
+      const result = upsertStatementItems(items, { investmentBalances: review.investmentBalances, accountBalances: review.accountBalances, closedInvestments: review.closedInvestments, allowUndatedBalances: true })
       const skippedCount = review.duplicateCount + review.invalidCount + review.rows.filter(row => row.internalTransfer && !row.duplicate && !row.selected).length
       statementReviewState = null
       resetBudgetEntriesView()
@@ -2844,7 +2865,7 @@ document.addEventListener('submit', async (event) => {
       const budgetPage = Boolean(app.querySelector('.budget-workspace'))
       revealInPageTab(app, app.querySelector('.budget-workspace'))
       app.querySelector('[data-budget-filters] [name="search"]')?.focus({ preventScroll: true })
-      showToast(`${result.added} lançamentos importados. ${result.updated} atualizados.${result.investmentUpdated ? ` ${result.investmentUpdated} saldos de aplicações atualizados.` : ''}${result.investmentCreated ? ` ${result.investmentCreated} investimentos criados na Carteira para completar os detalhes.` : ''}${result.assetLinked ? ` ${result.assetLinked} compras de bem fora das despesas${result.assetCreated ? `, ${result.assetCreated} bem(ns) criado(s) em Patrimônio para revisar ano final e depreciação` : ''}.` : ''}${result.accountUpdated ? ` ${result.accountUpdated} saldos de conta atualizados no Patrimônio.` : ''}${skippedCount ? ` ${skippedCount} linhas não foram adicionadas.` : ''}${budgetPage ? ' A lista mostra os realizados de todos os períodos.' : ' Confira os lançamentos no Orçamento.'}`)
+      showToast(`${result.added} lançamentos importados. ${result.updated} atualizados.${result.investmentUpdated ? ` ${result.investmentUpdated} saldos de aplicações atualizados.` : ''}${result.investmentCreated ? ` ${result.investmentCreated} investimentos criados na Carteira para completar os detalhes.` : ''}${result.assetLinked ? ` ${result.assetLinked} compras de bem fora das despesas${result.assetCreated ? `, ${result.assetCreated} bem(ns) criado(s) em Patrimônio para revisar ano final e depreciação` : ''}.` : ''}${result.investmentClosed ? ` ${result.investmentClosed} investimentos encerrados.` : ''}${result.accountUpdated ? ` ${result.accountUpdated} saldos de conta atualizados no Patrimônio.` : ''}${skippedCount ? ` ${skippedCount} linhas não foram adicionadas.` : ''}${budgetPage ? ' A lista mostra os realizados de todos os períodos.' : ' Confira os lançamentos no Orçamento.'}`)
     } catch (error) {
       showToast(error.message)
     }

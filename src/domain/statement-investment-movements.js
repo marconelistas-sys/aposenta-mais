@@ -24,6 +24,22 @@ export function suggestStatementInvestment(item, investments = [], existingItems
   return matches.length === 1 ? matches[0].id : ''
 }
 
+const dayMs = 86400000
+// A redemption registered by hand (Resgatar) and the same one in the statement:
+// up to 5 days apart, same amount or less, since the bank shows it net of tax.
+export function matchesRegisteredRedemption(item, investment) {
+  return item.type === 'income' && (investment?.balanceHistory || []).some(row => row.transfer < 0
+    && Math.abs(Date.parse(item.startDate) - Date.parse(row.date)) <= 5 * dayMs
+    && item.amount <= -row.transfer + 0.01 && item.amount >= -row.transfer * 0.7)
+}
+
+// A detected movement comes selected when it surely belongs to one investment
+// with a dated balance and can still explain it.
+export function autoSelectsMovement(item, investment) {
+  if (!investment || !validDate(investment.balanceAsOf) || matchesRegisteredRedemption(item, investment)) return false
+  return item.startDate > (investment.balanceHistory?.[0]?.date || investment.balanceAsOf)
+}
+
 // Resolves each movement to an investment, creating one per description for "new".
 // Balances are not changed here; recomputeInvestmentMovements does that.
 export function linkStatementInvestments(movements, investments, { createId = () => globalThis.crypto.randomUUID() } = {}) {

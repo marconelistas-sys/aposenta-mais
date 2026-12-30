@@ -451,3 +451,4 @@
   .budget-ytd-values > span:last-child { grid-column: 1 / -1; }
   .budget-ytd-chip { white-space: normal; }
 }
+.statement-balance-warning { padding: var(--space-2) var(--space-3); border-left: 3px solid var(--chart-gold, #9a6b00); background: var(--color-surface-2); font-weight: 650; }
