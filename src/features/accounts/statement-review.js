@@ -13,6 +13,7 @@ export async function prepareLedgerStatement(file, accountId) {
   if (!account || !file || !/\.(xlsx|txt|csv|ofx|pdf)$/i.test(file.name) || file.size > 1024 * 1024) throw new Error('Selecione uma conta e um extrato XLSX do Banco do Brasil, TXT, CSV, OFX ou PDF TKB, Banco do Brasil, Swissquote ou Yuh de até 1 MB.')
   const { text, inspection } = await readStatementFile(file)
   if (inspection.format === 'ourocard') throw new Error('Importe esta fatura em Orçamento. Compras do cartão não são movimentos do extrato da conta bancária.')
+  if (!inspection.totalRows) throw new Error('O extrato não tem movimentos para conciliar.')
   if (inspection.truncatedRows) throw new Error('Use um arquivo com até 100 linhas de movimentos.')
   const review = reviewStatementImport(inspection, { defaultCurrency: account.currency, customCategories: state.customCategories })
   if (review.mappingErrors.length || review.errors.length || review.rows.some(row => !row.item || !validDate(row.item.startDate) || Math.abs(row.item.amount * 100 - Math.round(row.item.amount * 100)) > 0.0001 || row.item.currency !== account.currency)) throw new Error('Revise o arquivo. Use cabeçalho data, descricao, valor e moeda opcional, datas válidas, valores com até duas casas decimais e a moeda da conta.')

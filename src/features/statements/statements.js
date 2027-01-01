@@ -8,7 +8,7 @@ import { analyzeStatementPlanning, inferStatementCoverage } from '../../domain/s
 import { statementHistoryMonths } from '../../domain/statement-history.js'
 import { statementReviewDialog } from '../cash-flow/cash-flow.js'
 
-const supportedFiles = 'XLSX do Banco do Brasil, CSV (inclusive Banco Inter), TXT, OFX ou PDF TKB, Banco do Brasil, Banco Rendimento, Swissquote, Yuh, N26 ou fatura Ourocard'
+const supportedFiles = 'XLSX do Banco do Brasil, CSV (inclusive Banco Inter), TXT, OFX ou PDF TKB, Banco do Brasil, Banco Rendimento, Swissquote, Yuh, N26, Revolut ou fatura Ourocard'
 
 export function renderStatements(statementReview = null) {
   return `<section class="panel"><p class="eyebrow">IMPORTAR EXTRATOS</p><h1>Extratos bancários</h1>

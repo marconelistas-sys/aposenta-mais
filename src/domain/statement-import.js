@@ -184,14 +184,14 @@ function itemFromRow(row, mapping, defaultCurrency, customCategories, classify) 
   }
 }
 
-export function inspectStatementText(text, { maximumRows = 100, analysisOnly = false } = {}) {
+export function inspectStatementText(text, { maximumRows = 100, analysisOnly = false, allowEmpty = false } = {}) {
   if (typeof text !== 'string') throw new TypeError('O conteúdo do extrato precisa ser texto.')
   if (text.length > 1024 * 1024) throw new TypeError('Use um arquivo de até 1 MB.')
   if (/<!DOCTYPE|<!ENTITY/i.test(text)) throw new TypeError('Declarações XML externas não são aceitas.')
   const sourceAccount = /<OFX[>\s]/i.test(text) ? ['BANKID', 'ACCTID'].map(tag => text.match(new RegExp(`<${tag}[^>]*>\\s*([^<\\r\\n]*)`, 'i'))?.[1]?.trim() || '').join(':').slice(0, 128) : ''
   if (/<OFX[>\s]/i.test(text)) text = ofxToDelimited(text)
   const lines = delimitedRecords(text.replace(/^\uFEFF/, ''))
-  if (lines.length < 2) throw new TypeError('O arquivo precisa conter cabeçalho e pelo menos um lançamento.')
+  if (lines.length < (allowEmpty ? 1 : 2)) throw new TypeError('O arquivo precisa conter cabeçalho e pelo menos um lançamento.')
   const requestedLimit = Number.isFinite(maximumRows) ? Math.trunc(maximumRows) : 100
   const limit = Math.max(0, Math.min(requestedLimit, analysisOnly ? 2000 : 100))
   const delimiter = detectDelimiter(lines[0])
