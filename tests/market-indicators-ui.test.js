@@ -87,7 +87,8 @@ test('painel no modo mercado: último dado mensal, taxas básicas, trajetória, 
     assert.match(panel, /<caption>Trajetória usada nas projeções, Brasil<\/caption><thead><tr><th scope="col">Ano<\/th><th scope="col">Inflação \(IPCA\)<\/th><th scope="col">CDI<\/th>/)
     assert.match(panel, /<th scope="row">2030<\/th><td>3,94%<\/td><td>10,03%<\/td>/)
     assert.match(panel, /<th scope="row">Longo prazo, depois de 2030<\/th><td>3,94%<\/td><td>9,90%<\/td>/)
-    assert.match(panel, /<th scope="row">Longo prazo, depois de 2027<\/th><td>0,75%<\/td>/)
+    // The Swiss trajectory covers the current year and the next one.
+    assert.match(panel, new RegExp(`<th scope="row">Longo prazo, depois de ${year + 1}</th><td>0,75%</td>`))
     assert.match(text, /Inflação do plano \(BRL\): .*até 3,94% no longo prazo/)
     // Explanation: CMN target and market median.
     assert.match(panel, /<details class="disclosure"><summary>Por que não usar a inflação do último mês por 30 anos<\/summary>/)
