@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { authState, loadAuthState, recoverAccount } from '../src/app/auth-state.js'
 import { state } from '../src/app/state.js'
 import { syncState } from '../src/app/sync-state.js'
-import { renderLogin, renderRegister, renderRecovery, renderNewPassword } from '../src/features/auth/auth.js'
+import { renderLogin, renderRegister, renderRecovery } from '../src/features/auth/auth.js'
 import { renderProfile } from '../src/features/profile/profile.js'
 import { renderDashboard } from '../src/features/dashboard/dashboard.js'
 import { renderPrivacy } from '../src/features/privacy/privacy.js'
@@ -30,10 +30,7 @@ test('recuperação local exige código e confirmação da nova senha sem promet
     for (const name of ['email', 'recoveryCode', 'password', 'passwordConfirmation']) assert.match(html, new RegExp(`name="${name}"`))
     assert.match(html, /Redefinir senha/)
     assert.doesNotMatch(html, /Enviaremos instruções|Enviar instruções/)
-    assert.equal(renderNewPassword(), html)
-    authState.provider = 'supabase'
-    assert.match(renderRecovery(), /Enviar instruções/)
-    assert.doesNotMatch(renderRecovery(), /name="recoveryCode"|name="password"/)
+    assert.match(html, /npm run db:recovery/)
   } finally { Object.assign(authState, before) }
 })
 
@@ -119,23 +116,16 @@ test('empty local database guides first registration instead of requesting a non
     Object.assign(authState, { provider: 'local', authenticated: false, registrationRequired: true })
     const html = renderLogin()
     assert.match(html, /Criar conta local/)
-    assert.match(html, /Contas do Supabase não são transferidas automaticamente/)
     assert.doesNotMatch(html, /data-auth-form="login"/)
   } finally { Object.assign(authState, previous) }
 })
 
-test('Supabase profile offers explicit local activation and separate storage selection', () => {
+test('no screen offers a cloud account or destination, connected or not', () => {
   const previous = { ...authState }
   try {
-    Object.assign(authState, { provider: 'supabase', storageProvider: 'supabase', authenticated: true, localEnabled: false, user: { id: 'cloud-user', email: 'pessoa@example.com' } })
-    assert.match(renderProfile(), /data-enable-local-form/)
-    assert.match(renderProfile(), /Ativar banco e login locais/)
-    Object.assign(authState, { localEnabled: true, storageProvider: 'local' })
-    assert.match(renderProfile(), /data-storage-provider-form/)
-    assert.match(renderProfile(), /Cópia no banco deste computador/)
-    assert.doesNotMatch(renderProfile(), /data-enable-local-form/)
-    Object.assign(authState, { authenticated: false, localAvailable: true, loginProvider: 'supabase' })
-    assert.match(renderLogin(), /value="supabase" selected/)
-    assert.match(renderLogin(), /Login local/)
+    for (const authenticated of [true, false]) {
+      Object.assign(authState, { provider: 'local', configured: true, registrationRequired: false, authenticated, user: authenticated ? { id: 'user', email: 'pessoa@example.com' } : null })
+      for (const html of [renderLogin(), renderRegister(), renderRecovery(), renderProfile(), renderDashboard(), renderPrivacy(), appLayout('', '/')]) assert.doesNotMatch(html, /supabase|nuvem|remota|data-enable-local-form|data-storage-provider-form|data-login-provider/i)
+    }
   } finally { Object.assign(authState, previous) }
 })

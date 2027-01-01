@@ -5,10 +5,10 @@ export const historyKey = 'aposenta-plus-data-history-v1'
 export const operationLabels = Object.freeze({
   export: 'Arquivo de portabilidade preparado',
   file_import: 'Arquivo do finapp importado localmente',
-  restore: 'Cópia remota restaurada',
+  restore: 'Cópia do banco restaurada',
   recover: 'Versão local recuperada',
-  upload: 'Cópia remota enviada',
-  remote_delete: 'Cópia remota excluída',
+  upload: 'Cópia salva no banco',
+  remote_delete: 'Cópia do banco excluída',
   correction: 'Dados corrigidos'
 })
 

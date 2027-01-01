@@ -103,11 +103,11 @@ import {
 } from './app/state.js'
 import { readPulseReferencesForm, showPulseReferenceErrors } from './features/plan/pulse-references.js'
 import {
-  deleteRemoteState,
-  loadRemoteState,
+  deleteCopy,
+  loadCopy,
   loadSyncState,
   resetSyncState,
-  saveRemoteState,
+  saveCopy,
   syncState
 } from './app/sync-state.js'
 import { calculateMultiCurrencyCashFlow, retirementContributionSchedules } from './domain/cash-flow.js'
@@ -143,12 +143,10 @@ import {
   login,
   logout,
   recoverAccount,
-  registerAccount,
-  updatePassword
+  registerAccount
 } from './app/auth-state.js'
 import {
   renderLogin,
-  renderNewPassword,
   renderRecovery,
   renderRegister
 } from './features/auth/auth.js'
@@ -164,8 +162,6 @@ import { currencySymbol } from './shared/currencies.js'
 import { investmentBalanceCurrency, investmentNativeAmount, investmentNativeContribution } from './domain/investment-currency.js'
 import { changeStatementMapping } from './domain/statement-import.js'
 
-import { configureLocalAccess, selectStorageProvider } from './app/auth-state.js'
-import { syncConsentVersion } from './shared/sync-contract.js'
 import { installBalanceChartInteractions } from './shared/balance-history-chart.js'
 import { scenarioEditor, simulationContext, simulationCashFlow, simulationInputFromData, clearScenarioEditor, editScenario } from './features/simulations/scenario-editor.js'
 import { simulationSchedules } from './features/simulations/simulations.js'
@@ -202,7 +198,7 @@ bindWealthCallouts(app)
 let disposeValueLayout = () => {}
 const toastRegion = document.querySelector('#toast-region')
 let statementReviewState = null
-const storageCopyLabel = () => (authState.storageProvider || authState.provider) === 'local' ? 'cópia no banco deste computador' : 'cópia remota'
+const storageCopyLabel = 'cópia no banco deste computador'
 
 function switchSessionPlan() {
   resetExpenseImpact()
@@ -278,7 +274,7 @@ const routes = {
   '/entrar': renderLogin,
   '/cadastro': renderRegister,
   '/recuperar-senha': renderRecovery,
-  '/nova-senha': renderNewPassword,
+  '/nova-senha': renderRecovery,
   '/premium': renderPremium
 }
 
@@ -1557,16 +1553,16 @@ document.addEventListener('click', async (event) => {
   }
 
   if (event.target.closest('[data-sync-pull]')) {
-    if (!window.confirm(`Substituir o plano, o fluxo de caixa e os cenários do navegador pela ${storageCopyLabel()}?`)) return
+    if (!window.confirm(`Substituir o plano, o fluxo de caixa e os cenários do navegador pela ${storageCopyLabel}?`)) return
     try {
-      const remote = await loadRemoteState()
+      const saved = await loadCopy()
       if (!state.dataDeleted) dataHistory.checkpoint(state)
-      replaceFinancialData(remote.state)
+      replaceFinancialData(saved.state)
       clearSyncComparison()
       recordDataOperation('restore')
       await loadSyncState()
       render()
-      showToast(`${storageCopyLabel()} aplicada neste navegador.`)
+      showToast(`${storageCopyLabel} aplicada neste navegador.`)
     } catch (error) {
       recordDataOperation('restore', 'failure')
       showToast(error.message)
@@ -1586,18 +1582,18 @@ document.addEventListener('click', async (event) => {
     clearSyncComparison()
     await loadSyncState()
     render()
-    showToast(syncState.available ? `Estado da ${storageCopyLabel()} atualizado.` : syncState.error)
+    showToast(syncState.available ? `Estado da ${storageCopyLabel} atualizado.` : syncState.error)
     return
   }
 
   if (event.target.closest('[data-sync-delete]')) {
-    if (!window.confirm(`Excluir a ${storageCopyLabel()}? Os dados do navegador serão mantidos.`)) return
+    if (!window.confirm(`Excluir a ${storageCopyLabel}? Os dados do navegador serão mantidos.`)) return
     try {
-      await deleteRemoteState()
+      await deleteCopy()
       clearSyncComparison()
       recordDataOperation('remote_delete')
       render()
-      showToast(`${storageCopyLabel()} e consentimento excluídos. Os dados do navegador foram mantidos.`)
+      showToast(`${storageCopyLabel} e consentimento excluídos. Os dados do navegador foram mantidos.`)
     } catch (error) {
       showToast(error.message)
     }
@@ -2174,7 +2170,6 @@ document.addEventListener('change', async (event) => {
   if (event.target.matches('[data-budget-owner]')) { budgetOwnerView.selected = event.target.value; render(); return }
   if (event.target.matches('[name="householdOwner"]')) { guideBudgetForm(event.target.closest('form'), state.customCategories, incomeIndexationContext(state)); return }
   if (event.target.matches('[data-income-indexation] input[name="indexation"]')) markIndexationTouched(event.target)
-  if (event.target.matches('[data-login-provider]')) { authState.loginProvider = event.target.value; return }
 
   if (event.target.matches('[data-simulation-reference], [data-simulation-metric]')) {
     app.querySelector('[data-simulation-form]')?.requestSubmit()
@@ -2505,34 +2500,6 @@ document.addEventListener('submit', async (event) => {
     return
   }
 
-  const settingsForm = event.target.closest('[data-enable-local-form], [data-storage-provider-form]')
-  if (settingsForm) {
-    event.preventDefault()
-    const generation = ownedStorage.generation, owner = ownedStorage.owner
-    const values = new FormData(settingsForm)
-    const button = settingsForm.querySelector('button[type="submit"]')
-    const feedback = document.querySelector('[data-local-settings-feedback]')
-    button.disabled = true
-    try {
-      let result
-      if (settingsForm.matches('[data-enable-local-form]')) {
-        if (values.get('password') !== values.get('passwordConfirmation')) throw new Error('As senhas locais não são iguais.')
-        result = await configureLocalAccess({ password: values.get('password'), acceptedSyncConsent: values.get('consent') === 'on', consentVersion: syncConsentVersion, state }, owner)
-      } else result = await selectStorageProvider(values.get('provider'), owner)
-      if (ownedStorage.generation !== generation) return
-      Object.assign(authState, result)
-      clearSyncComparison()
-      resetSyncState()
-      await loadSyncState()
-      if (ownedStorage.generation !== generation) return
-      render()
-      const output = document.querySelector('[data-local-settings-feedback]')
-      if (output) output.textContent = result.message || 'Destino da sincronização atualizado. Nenhuma cópia existente foi substituída.'
-    } catch (error) { if (ownedStorage.generation === generation && feedback?.isConnected) feedback.textContent = error.message }
-    finally { button.disabled = false }
-    return
-  }
-
   const bankAnalysisForm = event.target.closest('[data-bank-analysis]')
   if (bankAnalysisForm) {
     event.preventDefault()
@@ -2668,7 +2635,7 @@ document.addEventListener('submit', async (event) => {
       cancelRisk(true)
       recordDataOperation('file_import')
       render()
-      showToast(mode === 'horizon' ? 'Idade-alvo atualizada sem alterar os registros importados.' : `${result.added} registros importados localmente. ${result.pending} pendências estão no relatório. Nenhum envio remoto.`)
+      showToast(mode === 'horizon' ? 'Idade-alvo atualizada sem alterar os registros importados.' : `${result.added} registros importados localmente. ${result.pending} pendências estão no relatório. O plano deste navegador foi atualizado. Salve a cópia no Perfil.`)
     } catch (error) { showFormError(finappForm, error.message) }
     finally { button.disabled = false }
     return
@@ -2940,18 +2907,18 @@ document.addEventListener('submit', async (event) => {
     event.preventDefault()
     const accepted = new FormData(syncForm).get('acceptedSyncConsent') === 'on'
     if (!accepted) {
-      showToast(`Confirme o consentimento antes de criar a ${storageCopyLabel()}.`)
+      showToast(`Confirme o consentimento antes de criar a ${storageCopyLabel}.`)
       return
     }
-    if (syncState.exists && !window.confirm(`Substituir a ${storageCopyLabel()} pelos dados atuais deste navegador?`)) return
+    if (syncState.exists && !window.confirm(`Substituir a ${storageCopyLabel} pelos dados atuais deste navegador?`)) return
     const submitButton = syncForm.querySelector('[type="submit"]')
     submitButton.disabled = true
     try {
-      await saveRemoteState(state)
+      await saveCopy(state)
       clearSyncComparison()
       recordDataOperation('upload')
       render()
-      showToast(`${storageCopyLabel()} atualizada com seu consentimento.`)
+      showToast(`${storageCopyLabel} atualizada com seu consentimento.`)
     } catch (error) {
       submitButton.disabled = false
       showToast(error.message)
@@ -3075,7 +3042,7 @@ document.addEventListener('submit', async (event) => {
     try {
       let result
       if (action === 'login') {
-        await login({ email: data.get('email'), password: data.get('password'), provider: data.get('provider') || 'supabase' })
+        await login({ email: data.get('email'), password: data.get('password') })
         switchSessionPlan()
         statementReviewState = null
         try { localStorage.setItem(localLockKey, String(Date.now())) } catch {}
@@ -3094,20 +3061,8 @@ document.addEventListener('submit', async (event) => {
         trackProductEvent('register_success')
       }
       if (action === 'recover') {
-        if ((authState.provider === 'local' || authState.loginProvider === 'local') && data.get('password') !== data.get('passwordConfirmation')) throw new Error('As senhas informadas não são iguais.')
-        result = await recoverAccount({ email: data.get('email'), recoveryCode: data.get('recoveryCode'), password: data.get('password'), provider: authState.provider === 'local' || authState.loginProvider === 'local' ? 'local' : 'supabase' })
-      }
-      if (action === 'password') {
-        if (data.get('password') !== data.get('passwordConfirmation')) {
-          throw new Error('As senhas informadas não são iguais.')
-        }
-        result = await updatePassword({ password: data.get('password') })
-        Object.assign(authState, { authenticated: false, user: null })
-        switchSessionPlan()
-        closeLocalPlan()
-        await navigate('/entrar')
-        showToast(result.message)
-        return
+        if (data.get('password') !== data.get('passwordConfirmation')) throw new Error('As senhas informadas não são iguais.')
+        result = await recoverAccount({ email: data.get('email'), recoveryCode: data.get('recoveryCode'), password: data.get('password') })
       }
       feedback.textContent = result?.message || 'Operação concluída.'
       authForm.reset()

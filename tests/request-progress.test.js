@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { requestProgressSnapshot, subscribeRequestProgress, withRequestProgress } from '../src/app/request-progress.js'
-import { loadRemoteState } from '../src/app/sync-state.js'
+import { loadCopy } from '../src/app/sync-state.js'
 import { ownedStorage } from '../src/app/owned-storage.js'
 
 const deferred = () => {
@@ -41,14 +41,14 @@ test('a consulta do banco mantém o indicador até ler o corpo e limpa após err
   ownedStorage.select('progress-test')
   try {
     globalThis.fetch = async () => ({ ok: true, json: () => { started.resolve(); return body.promise } })
-    const request = loadRemoteState()
+    const request = loadCopy()
     await started.promise
     assert.deepEqual(requestProgressSnapshot(), { count: 1, message: 'Carregando dados...' })
     body.resolve({ state: { plan: {} } })
     assert.deepEqual(await request, { state: { plan: {} } })
     assert.equal(requestProgressSnapshot().count, 0)
     globalThis.fetch = async () => { throw new Error('Sem conexão') }
-    await assert.rejects(loadRemoteState(), /Sem conexão/)
+    await assert.rejects(loadCopy(), /Sem conexão/)
     assert.equal(requestProgressSnapshot().count, 0)
   } finally { globalThis.fetch = originalFetch; ownedStorage.select(null) }
 })

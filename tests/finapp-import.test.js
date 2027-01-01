@@ -67,7 +67,7 @@ test('limite impede descarte silencioso de lançamentos existentes', () => {
   assert.throws(() => mergeFinappImport(value, parseFinappImport(JSON.stringify(bundle()))), /limite/)
   assert.equal(value.cashFlow.items.length, cashFlowItemLimit)
 })
-test('perfil exige sessão e oferece prévia local sem envio ao Supabase', () => {
+test('perfil exige sessão e oferece prévia local sem alterar a cópia no banco', () => {
   const saved = { ...authState }
   try {
     authState.authenticated = false
@@ -75,6 +75,6 @@ test('perfil exige sessão e oferece prévia local sem envio ao Supabase', () =>
     authState.authenticated = true
     assert.match(renderProfile(), /data-finapp-import/)
     assert.match(renderProfile(), /Conferir arquivo e importar/)
-    assert.match(renderProfile(), /Não substitui registros existentes nem envia dados para a nuvem/)
+    assert.match(renderProfile(), /Não substitui registros existentes nem altera a cópia no banco/)
   } finally { Object.assign(authState, saved) }
 })

@@ -4,10 +4,9 @@ MVP web para planejamento de aposentadoria. Ele transforma patrimônio, aporte, 
 
 ## Início local
 
-Use Node.js 24 ou superior e `npm run dev`. Abra http://127.0.0.1:4173. Entre inicialmente pelo Supabase. No Perfil, ative banco e login locais, defina uma senha local e guarde o código de recuperação. Depois escolha Supabase ou SQLite como destino da sincronização manual.
+Use Node.js 24 ou superior e `npm run dev`. Abra http://127.0.0.1:4173. Crie uma conta neste computador e guarde o código de recuperação. No Perfil, salve a cópia do plano no banco SQLite local. Nenhum serviço de nuvem é usado para contas ou planos.
 
 - [Banco local, backup e extratos](docs/product/banco-local-e-extratos.md)
-- [Migrar Supabase para SQLite](docs/product/migracao-supabase-sqlite.md)
 - [Duas sprints de usabilidade](docs/product/sprints-usabilidade-extratos-local.md)
 - [Ciclo de três sprints: revisão, cenários e cópias](docs/product/proximas-tres-sprints.md)
 - [Titularidade, histórico de extratos e recorrências](docs/product/sprints-titularidade-historico-recorrencias.md)
@@ -56,7 +55,7 @@ Use Node.js 24 ou superior e `npm run dev`. Abra http://127.0.0.1:4173. Entre in
 
 - Guia inicial e evolução mensal de receitas, despesas e saldo previsto, com atalho para término salarial antes da aposentadoria estimada.
 
-- Controle de conflitos por revisão na gravação remota e recuperação de três versões locais.
+- Controle de conflitos por revisão na gravação da cópia e recuperação de três versões locais.
 - Registro de até 50 operações de dados, consultável e exportável pelo Perfil.
 
 - Painel responsivo com renda estimada, meta, patrimônio e fontes de renda.
@@ -85,12 +84,12 @@ Use Node.js 24 ou superior e `npm run dev`. Abra http://127.0.0.1:4173. Entre in
 - Exclusão irreversível do plano, cenários e preferências armazenados localmente.
 - Aviso de privacidade acessível pela aplicação.
 - Política de Segurança de Conteúdo e cabeçalhos defensivos no servidor local.
-- Cadastro, login, recuperação de senha e logout integrados ao Supabase Auth.
+- Cadastro, login, recuperação de senha e logout no banco SQLite deste computador.
 - Sessão em cookies `HttpOnly`, sem tokens no `localStorage`.
-- Sincronização financeira manual e opcional após consentimento explícito.
-- PostgreSQL com uma linha por usuário e políticas RLS para todas as operações.
-- Restauração e exclusão independentes da cópia remota.
-- Estado de privacidade visível para uso local, conta e cópia remota.
+- Cópia manual e opcional do plano no banco local, após consentimento explícito.
+- Uma cópia por conta, acessível somente com a sessão correspondente.
+- Restauração e exclusão independentes da cópia salva.
+- Estado de privacidade visível para uso local, conta e cópia salva.
 - Motor financeiro isolado da interface.
 - Gráfico patrimonial calculado pelo mesmo motor da projeção.
 - Estado local validado e versionado.
@@ -124,39 +123,19 @@ O script mostra o endereço do Mac na rede, por exemplo `http://192.168.1.21:417
 
 Para atualizar retornos, abra Carteira, escolha Editar e avance até Rendimento. Em “Ajustar retorno real por ano”, informe uma linha por ano, por exemplo `2027: 4,5%`. O ajuste vale apenas naquele ano. Anos sem ajuste usam a taxa habitual do investimento. Remover a linha restaura essa regra. Os ajustes não alteram o saldo atual. [Regras de cálculo e validação](docs/product/retornos-anuais-sustentabilidade.md).
 
-O script valida o Node.js e o npm antes de iniciar o servidor. Configure a URL e a chave pública Supabase no `.env` para o primeiro acesso. Como alternativa, execute `npm run dev` diretamente.
+O script valida o Node.js e o npm antes de iniciar o servidor. O `.env` é opcional. Como alternativa, execute `npm run dev` diretamente.
 
-Para configurar o acesso inicial, copie `.env.example` para `.env` e preencha a URL e a chave publicável do projeto. O comando de desenvolvimento carrega o arquivo automaticamente.
+Para mudar o endereço ou o local do banco, copie `.env.example` para `.env`. O comando de desenvolvimento carrega o arquivo automaticamente.
 
 ```bash
 npm run dev
 ```
 
-Sem essas variáveis, a aplicação continua em modo de demonstração e informa que as contas ainda não foram configuradas. Consulte `docs/security/supabase-auth.md` para configurar URLs e modelos de e-mail.
+O banco fica em `.data/aposenta.sqlite`. Use `npm run db:backup` para criar um backup e `npm run db:recovery` para gerar um novo código de recuperação se você perder o seu.
 
 Na visão geral, escolha BRL, EUR, USD ou CHF. A troca converte os valores do plano pela cotação exibida. Cada lançamento do orçamento mantém sua moeda original. Planos salvos antes dessa opção são migrados para BRL.
 
 O servidor consulta a taxa diária oficial do Banco Central Europeu e mantém cache por seis horas. Quando a consulta falha, o dashboard identifica a última referência embutida como desatualizada. Nenhum dado financeiro é enviado ao BCE.
-
-Para ativar a cópia remota, aplique a migração da Sprint 6 no projeto Supabase:
-
-```bash
-supabase db push
-```
-
-Você também pode executar o arquivo `supabase/migrations/202609040001_sprint_6_financial_plans.sql` no SQL Editor do Supabase. A aplicação usa apenas a chave publicável e o token da sessão do usuário. Não configure uma chave `service_role` neste fluxo.
-
-Para validar a URL e a chave publicável sem criar usuários:
-
-```bash
-npm run check:auth-config
-```
-
-Para validar RLS, restauração e exclusão no projeto hospedado, configure duas contas confirmadas nas variáveis `TEST_USER_A_*` e `TEST_USER_B_*` e execute:
-
-```bash
-npm run test:rls
-```
 
 Para validar todo o projeto:
 
@@ -214,8 +193,6 @@ aposenta-plus/
 │   └── main.js
 ├── tests/
 │   └── retirement.test.js
-├── supabase/
-│   └── migrations/
 ├── index.html
 └── package.json
 ```
@@ -224,9 +201,9 @@ aposenta-plus/
 
 - A primeira versão não usa dependências. Isso reduz instalação, risco de pacote e tempo para iniciar.
 - A regra de projeção fica em `src/domain`. A interface não contém fórmulas financeiras.
-- O plano e o fluxo de caixa continuam em `localStorage` por padrão. O Supabase recebe uma cópia financeira somente após ação e consentimento explícitos.
-- A sincronização é manual. O login consulta o estado da cópia, mas não envia o documento financeiro.
-- A cópia remota não inclui preferências visuais, credenciais ou tokens.
+- O plano e o fluxo de caixa continuam em `localStorage` por padrão. O banco SQLite deste computador recebe uma cópia somente após ação e consentimento explícitos.
+- A cópia é manual. O login consulta o estado da cópia, mas não grava o plano.
+- A cópia salva não inclui preferências visuais, credenciais ou tokens.
 - Receitas eventuais não financiam automaticamente compromissos recorrentes.
 - A reserva de emergência fica separada do patrimônio de aposentadoria.
 - O aporte atual não é descontado como despesa para evitar dupla contagem.
@@ -245,7 +222,7 @@ O cálculo serve para educação e planejamento inicial. Ele não implementa reg
 ## Próximas etapas sugeridas
 
 1. Preencher o controlador e o contato reais, obter aprovação jurídica e só então definir `LEGAL_BETA_APPROVED=true`.
-2. Validar a RLS da Sprint 6 com duas contas confirmadas no projeto hospedado.
+2. Criptografar o banco SQLite em repouso.
 3. Contratar ou integrar uma instituição receptora participante antes de conectar o Open Finance.
 4. Definir resolução de conflitos antes de uma sincronização automática.
 5. Importar histórico de contribuições e versionar regras do INSS.

@@ -145,10 +145,10 @@ test('aviso explica armazenamento, retenção, controles e limites', () => {
   assert.match(html, /até você usar “Apagar dados deste navegador”/i)
   assert.match(html, /não criptografia/i)
   assert.match(html, /não são anônimos/i)
-  assert.match(html, /LGPD/)
+  assert.match(html, /banco deste computador/i)
 })
 
-test('restauração remota sanitiza dados e preserva preferências do dispositivo', () => {
+test('restauração da cópia sanitiza dados e preserva preferências do dispositivo', () => {
   resetState()
   state.valuesHidden = true
   replaceFinancialData({

@@ -2,8 +2,7 @@ import { authState } from '../../app/auth-state.js'
 import { icon } from '../../shared/icons.js'
 
 export function renderPrivacy() {
-  const local = authState.provider === 'local'
-  const copy = local ? 'cópia no banco deste computador' : 'cópia remota'
+  const copy = 'cópia no banco deste computador'
   return `
     <section class="page-heading page-heading--inner">
       <div>
@@ -39,7 +38,7 @@ export function renderPrivacy() {
       <article class="panel privacy-card">
         <h2>Armazenamento e retenção</h2>
         <p>O Perfil guarda até três versões anteriores à restauração e 50 registros de operações locais. Você pode exportar os registros ou apagar todo o histórico. Apagar dados deste navegador também elimina as versões e os registros.</p>
-        <p>Os dados locais permanecem até você usar “Apagar dados deste navegador”, limpar o site ou remover o perfil do navegador. ${local ? 'A cópia autorizada permanece no banco deste computador até você excluí-la no Perfil. Apagar os dados do navegador não exclui a cópia do banco, e excluir a cópia não apaga a conta de acesso.' : 'Uma cópia autorizada permanece na nuvem até você usar “Excluir cópia remota”. A exclusão da conta ainda depende de um processo administrativo.'}</p>
+        <p>Os dados locais permanecem até você usar “Apagar dados deste navegador”, limpar o site ou remover o perfil do navegador. A cópia autorizada permanece no banco deste computador até você excluí-la no Perfil. Apagar os dados do navegador não exclui a cópia do banco, e excluir a cópia não apaga a conta de acesso.</p>
       </article>
 
       <article class="panel privacy-card">
@@ -52,13 +51,13 @@ export function renderPrivacy() {
           <li>A sessão usa um cookie protegido que scripts do navegador não conseguem ler, sem tokens no localStorage.</li>
           <li>Planos e versões de recuperação locais ficam separados por conta. O espaço de visitante é independente e sua cópia para uma conta exige confirmação.</li>
           <li>A ${copy} exige login, ação manual e consentimento.</li>
-          <li>${local ? 'O acesso à cópia no banco deste computador exige a sessão da conta correspondente. A recuperação da senha usa o código entregue no cadastro, sem envio de e-mail.' : 'O banco foi preparado para limitar cada conta à própria linha. A configuração hospedada ainda precisa de validação operacional.'}</li>
+          <li>O acesso à cópia no banco deste computador exige a sessão da conta correspondente. A recuperação da senha usa o código entregue no cadastro, sem envio de e-mail.</li>
         </ul>
       </article>
 
       <article class="panel privacy-card">
         <h2>Limites importantes</h2>
-        <p>Dados financeiros não são anônimos quando ficam vinculados a uma conta. Ocultar valores é uma proteção visual, não criptografia. Extensões, pessoas com acesso ao dispositivo e scripts maliciosos podem alcançar o armazenamento do navegador.${local ? ' O banco local também não é criptografado pelo aplicativo. Proteja o acesso ao computador e mantenha uma cópia de segurança fora dele.' : ''}</p>
+        <p>Dados financeiros não são anônimos quando ficam vinculados a uma conta. Ocultar valores é uma proteção visual, não criptografia. Extensões, pessoas com acesso ao dispositivo e scripts maliciosos podem alcançar o armazenamento do navegador. O banco local também não é criptografado pelo aplicativo. Proteja o acesso ao computador e mantenha uma cópia de segurança fora dele.</p>
       </article>
 
       <article class="panel privacy-card">
@@ -68,8 +67,8 @@ export function renderPrivacy() {
       </article>
 
       <article class="panel privacy-card">
-        <h2>${local ? 'Continuidade do acesso' : 'Próxima etapa do produto'}</h2>
-        <p>${local ? 'Guarde seu código de recuperação fora do aplicativo. Após redefinir a senha, guarde o novo código e descarte o anterior. A cópia do banco fica neste computador. Exporte seus dados pelo Perfil para guardá-los em outro local.' : 'Antes de ativar a sincronização para usuários reais, deverão ser definidos controlador, contato de privacidade, base legal, prazos, atendimento aos direitos da LGPD e validação da segurança no projeto hospedado.'}</p>
+        <h2>Continuidade do acesso</h2>
+        <p>Guarde seu código de recuperação fora do aplicativo. Após redefinir a senha, guarde o novo código e descarte o anterior. A cópia do banco fica neste computador. Exporte seus dados pelo Perfil para guardá-los em outro local.</p>
       </article>
     </section>
   `

@@ -31,14 +31,13 @@ export function focusSaveCopy(root) {
 }
 
 export function renderDataOverview() {
-  const local = (authState.storageProvider || authState.provider) === 'local'
-  const destination = local ? 'Banco deste computador' : 'Nuvem · Supabase'
+  const destination = 'Banco deste computador'
   const ready = authState.authenticated && syncState.available === true && !syncState.loading
   const comparison = ready && syncState.exists ? currentSyncComparison() : null
   const status = !authState.authenticated ? 'Entre na conta para consultar'
     : syncState.loading || syncState.available === null ? 'Consultando disponibilidade'
     : !ready ? 'Não foi possível consultar'
-    : !syncState.exists ? 'Nenhuma cópia neste destino'
+    : !syncState.exists ? 'Nenhuma cópia no banco'
     : state.valuesHidden ? 'Comparação oculta'
     : comparison ? comparison.identical ? 'Conteúdo igual na consulta' : 'Conteúdo diferente'
     : 'Cópia disponível · Ainda não comparada'
@@ -55,7 +54,7 @@ export function renderDataOverview() {
       </section>
       <section class="data-overview__saved" aria-labelledby="data-saved-title">
         <div class="data-overview__intro">
-        <p class="data-overview__tag">DESTINO DA CÓPIA</p><h3 id="data-saved-title">${authState.authenticated ? destination : 'Conta não conectada'}</h3>
+        <p class="data-overview__tag">CÓPIA SALVA</p><h3 id="data-saved-title">${authState.authenticated ? destination : 'Conta não conectada'}</h3>
         <p class="data-overview__status" role="status">${status}</p>
         ${ready && syncState.exists && (comparison?.updatedAt || syncState.updatedAt) ? `<p class="data-overview__hint">Cópia salva em ${escapeHtml(formatUpdateTime(comparison?.updatedAt || syncState.updatedAt))}.</p>` : ''}
         </div>
@@ -64,12 +63,12 @@ export function renderDataOverview() {
         <div class="data-actions">
           ${ready && syncState.exists ? '<button class="button button--secondary" type="button" data-compare-saved-plan>Comparar os cadastros</button>' : ''}
           ${ready ? '<a class="button button--primary" href="#profile-save-copy" data-open-save-copy>Salvar este plano no banco</a>' : authState.authenticated ? '<button class="button button--secondary" type="button" data-sync-refresh>Consultar banco novamente</button>' : '<a class="button button--primary" href="/entrar" data-route>Entrar na conta</a>'}
-          ${ready && syncState.exists ? `<button class="button button--secondary" type="button" data-sync-pull>${local ? 'Restaurar do banco neste navegador' : 'Usar cópia remota neste dispositivo'}</button>` : ''}
+          ${ready && syncState.exists ? `<button class="button button--secondary" type="button" data-sync-pull>Restaurar do banco neste navegador</button>` : ''}
         </div>
         ${syncState.error && authState.authenticated ? `<p role="status">${escapeHtml(syncState.error)}</p>` : ''}
       </section>
     </div>
     ${comparison ? renderSyncComparison() : ''}
-    <p class="data-overview__hint">A cópia é manual. Entrar na conta ou trocar o destino não transfere o plano.</p>
+    <p class="data-overview__hint">A cópia é manual. Entrar na conta não transfere o plano.</p>
   </section>`
 }

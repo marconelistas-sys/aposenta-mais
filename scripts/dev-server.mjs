@@ -102,8 +102,5 @@ server.on('error', (error) => {
 server.listen(requestedPort, listenHost, () => {
   console.log(`Planejador Financeiro disponível em http://127.0.0.1:${requestedPort}`)
   if (listenHost !== '127.0.0.1' && process.env.APP_ORIGIN) console.log(`Na mesma rede Wi-Fi: ${process.env.APP_ORIGIN}`)
-  console.log('Acesso inicial pelo Supabase. Ative banco e login locais no Perfil.')
-  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_ANON_KEY) {
-    console.log('Supabase Auth desativado. Configure SUPABASE_URL e SUPABASE_ANON_KEY para ativar contas.')
-  }
+  console.log(`Contas e cópias do plano ficam no SQLite deste computador: ${localStore.path}`)
 })
