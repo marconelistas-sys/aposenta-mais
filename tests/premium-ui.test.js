@@ -66,7 +66,7 @@ test('home descreve corretamente os três estados de armazenamento', () => {
   assert.match(renderDashboard(), /Conta conectada\. Seu plano continua somente neste dispositivo/)
 
   Object.assign(syncState, { exists: true })
-  assert.match(renderDashboard(), /Cópia remota ativa, vinculada à sua conta/)
+  assert.match(renderDashboard(), /Cópia salva no banco deste computador, vinculada à sua conta/)
 })
 
 test('visitante com dados próprios vê proposta familiar após a projeção', () => {
@@ -94,7 +94,7 @@ test('usuário autenticado não vê convite de cadastro no dashboard', () => {
   assert.doesNotMatch(html, /create_account_click/)
 })
 
-test('Supabase indisponível oculta CTAs que levariam ao cadastro', () => {
+test('serviço de contas indisponível oculta CTAs que levariam ao cadastro', () => {
   resetState()
   setVisitor(false)
 
@@ -115,7 +115,7 @@ test('header e perfil diferenciam cadastro grátis de login', () => {
   assert.match(layout, /class="account-cta"[\s\S]*Criar conta/)
   assert.match(profile, /Criar conta grátis/)
   assert.match(profile, /Já tenho conta/)
-  assert.match(profile, /não envia seus dados financeiros automaticamente/i)
+  assert.match(profile, /cópia do plano no banco deste computador/i)
 })
 
 test('cadastro explica benefícios sem confundir conta grátis e Premium', () => {
@@ -124,9 +124,9 @@ test('cadastro explica benefícios sem confundir conta grátis e Premium', () =>
   const html = renderRegister()
 
   assert.match(html, /Conta gratuita/)
-  assert.match(html, /Cópia remota sob seu controle/)
+  assert.match(html, /Cópia no banco deste computador/)
   assert.match(html, /futuro Premium/)
-  assert.match(html, /não envia dados financeiros automaticamente/i)
+  assert.match(html, /não salva o plano no banco automaticamente/i)
   assert.doesNotMatch(html, /Assinar/)
 })
 
@@ -142,13 +142,13 @@ test('página Premium identifica recursos futuros e ausência de cobrança', () 
   assert.doesNotMatch(html, /Assinar agora/)
 })
 
-test('rodapé informa quando uma cópia remota está ativa', () => {
+test('rodapé informa quando existe uma cópia salva', () => {
   Object.assign(authState, { configured: true, authenticated: true, user: { email: 'pessoa@example.com' } })
   Object.assign(syncState, { exists: true })
 
   const html = appLayout('<p>Conteúdo</p>', '/')
 
-  assert.match(html, /Cópia remota ativa\. Gerencie ou exclua em Perfil e dados/i)
+  assert.match(html, /Cópia no banco deste computador\. Atualize, restaure ou exclua em Perfil e dados/i)
 })
 
 test('eventos de produto aceitam apenas nomes sem dados pessoais', () => {

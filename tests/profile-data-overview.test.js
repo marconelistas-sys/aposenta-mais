@@ -13,7 +13,7 @@ import { renderProfile } from '../src/features/profile/profile.js'
 function fixture(t) {
   const original = structuredClone(state), auth = { ...authState }, fetch = globalThis.fetch
   Object.assign(state, createExportableState({ plan: { investments: Array.from({ length: 8 }, (_, i) => ({ id: `investment-${i}`, name: 'Investimento', amount: 100 })) }, cashFlow: { items: Array.from({ length: 40 }, (_, i) => ({ id: `entry-${i}`, type: 'expense', categoryId: 'housing', amount: 100, frequency: 'monthly', startDate: '2030-01-01' })) } }), { valuesHidden: false, isDemo: false })
-  Object.assign(authState, { authenticated: true, storageProvider: 'local', provider: 'supabase' })
+  Object.assign(authState, { authenticated: true, provider: 'local' })
   Object.assign(syncState, { available: true, loading: false, exists: true, error: '' })
   ownedStorage.select('account-a')
   clearSyncComparison()
@@ -71,10 +71,6 @@ test('changing destination or account invalidates the compared inventory', async
   fixture(t)
   globalThis.fetch = async () => ({ ok: true, json: async () => ({ state: createExportableState(state) }) })
   await inspectSavedPlan()
-  authState.storageProvider = 'supabase'
-  assert.equal(currentSyncComparison(), null)
-  assert.match(renderDataOverview(), /Nuvem · Supabase/)
-  authState.storageProvider = 'local'
   ownedStorage.select('account-b')
   assert.equal(currentSyncComparison(), null)
 })
@@ -82,7 +78,7 @@ test('changing destination or account invalidates the compared inventory', async
 test('absent copy, errors and signed-out state do not offer restoration or imply zero records', t => {
   fixture(t)
   syncState.exists = false
-  assert.match(renderDataOverview(), /Nenhuma cópia neste destino/)
+  assert.match(renderDataOverview(), /Nenhuma cópia no banco/)
   assert.doesNotMatch(renderDataOverview(), /data-sync-pull/)
   syncState.available = false
   syncState.error = '<img src=x>'
@@ -90,7 +86,7 @@ test('absent copy, errors and signed-out state do not offer restoration or imply
   assert.doesNotMatch(renderDataOverview(), /data-sync-pull|data-open-save-copy/)
   authState.authenticated = false
   assert.match(renderDataOverview(), /Entrar na conta/)
-  assert.doesNotMatch(renderDataOverview(), /Banco deste computador|Nuvem · Supabase/)
+  assert.doesNotMatch(renderDataOverview(), /Banco deste computador/)
 })
 
 test('save shortcut opens and focuses consent without submitting, even with values hidden', () => {

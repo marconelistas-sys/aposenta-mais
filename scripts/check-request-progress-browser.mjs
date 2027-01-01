@@ -82,9 +82,9 @@ try {
   await page.evaluate(async () => {
     const { ownedStorage } = await import('/src/app/owned-storage.js')
     ownedStorage.select('progress-test')
-    const { loadSyncState, loadRemoteState } = await import('/src/app/sync-state.js')
+    const { loadSyncState, loadCopy } = await import('/src/app/sync-state.js')
     window.progressStatus = loadSyncState()
-    window.progressData = loadRemoteState().catch(error => error.message)
+    window.progressData = loadCopy().catch(error => error.message)
   })
   await indicator.waitFor({ state: 'visible' })
   assert.match(await indicator.innerText(), /Carregando dados/)

@@ -67,14 +67,13 @@ function exchangeRatePanel() {
 }
 
 function privacyStatus() {
-  const local = (authState.storageProvider || authState.provider) === 'local'
   const message = authState.authenticated && syncState.exists
-    ? local ? 'Cópia salva no banco deste computador, vinculada à sua conta.' : 'Cópia remota ativa, vinculada à sua conta.'
+    ? 'Cópia salva no banco deste computador, vinculada à sua conta.'
     : authState.authenticated
       ? 'Conta conectada. Seu plano continua somente neste dispositivo.'
       : 'Dados financeiros somente neste dispositivo.'
   const detail = authState.authenticated
-    ? local ? 'A cópia é manual. Salve as alterações pelo Perfil e dados.' : 'Criar ou entrar na conta não envia o plano financeiro.'
+    ? 'A cópia é manual. Salve as alterações pelo Perfil e dados.'
     : 'Use sem informar nome, CPF ou e-mail.'
 
   return `

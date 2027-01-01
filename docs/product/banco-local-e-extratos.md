@@ -1,14 +1,12 @@
 # Uso local e análise de extratos
 
-## Primeiro acesso e ativação local
+## Primeiro acesso
 
-Requer Node.js 24 ou superior. Execute `npm run dev` ou `./run-app.sh` e abra http://127.0.0.1:4173. Configure `SUPABASE_URL` e `SUPABASE_ANON_KEY` no `.env`. O primeiro acesso usa Supabase. SQLite fica disponível para ativação pelo Perfil, sem chave administrativa e sem instalar serviços externos. `APP_STORAGE` não seleciona mais o modo de acesso.
+Requer Node.js 24 ou superior. Execute `npm run dev` ou `./run-app.sh` e abra http://127.0.0.1:4173. Nenhum serviço externo é necessário para contas e planos.
 
 O banco fica em `.data/aposenta.sqlite`, excluído do Git e do acesso HTTP. `LOCAL_DB_PATH` permite escolher outro destino. O servidor escuta apenas no loopback. A configuração é para uso neste computador.
 
-Entre pelo Supabase e abra Perfil, Banco de dados e login local. Defina e confirme uma senha local e autorize a cópia. A ativação copia o plano salvo no Supabase. Se a conta não tiver cópia remota, usa o plano atual do navegador. Falha de leitura da nuvem cancela a ativação. Guarde o código de recuperação exibido.
-
-Depois da ativação, selecione o destino da sincronização no Perfil. As cópias Supabase e SQLite são independentes, com gravação e restauração manuais. Para entrar sem rede, selecione Login local na tela de acesso. Uma sessão local só acessa SQLite. Para voltar à sincronização na nuvem, entre novamente pelo Supabase. Recuperar senha local exige o código e gera um substituto.
+Na primeira vez, abra Criar conta, defina uma senha e guarde o código de recuperação exibido. Para redefinir a senha, use Esqueci minha senha com esse código, que é substituído por um novo. Se você perder o código, execute `npm run db:recovery` na pasta do projeto. O comando gera outro código e não altera o plano.
 
 O trabalho continua sendo salvo no navegador. No Perfil, autorize a cópia no banco deste computador e pressione Salvar. Essa cópia é manual, não automática. Restaurar traz a versão salva para o navegador. Contas diferentes têm cópias separadas. Gravações concorrentes exigem revisão da versão atual.
 
@@ -18,9 +16,7 @@ O trabalho continua sendo salvo no navegador. No Perfil, autorize a cópia no ba
 
 Para restaurar um banco completo, pare o servidor e aponte `LOCAL_DB_PATH` para uma cópia do backup, preservando o banco atual. Reinicie o servidor. Não copie somente o arquivo principal de um banco aberto, pois pode haver transações no arquivo WAL. Backups contêm dados financeiros e credenciais protegidas por hash, sem criptografia do arquivo inteiro.
 
-A ativação pelo Perfil preserva o identificador e o e-mail da conta Supabase. Contas locais anteriores com mesmo e-mail e identificador diferente bloqueiam a ativação, para evitar misturar dados. Nenhum plano existente é substituído. O importador administrativo continua disponível como alternativa documentada em `migracao-supabase-sqlite.md`.
-
-A recuperação local não redefine a senha de uma conta Supabase antiga. Para essa conta, continua necessário recuperar o acesso ao serviço original.
+Até a v1.1.0, contas e cópias também podiam ficar no Supabase. Essa opção foi removida. Contas que já tinham o login local ativado continuam com o mesmo identificador, e por isso o plano do navegador continua disponível depois de entrar.
 
 ## Extratos e interpretação
 

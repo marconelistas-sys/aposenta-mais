@@ -139,7 +139,7 @@ export function renderPremium() {
             <ul>
               <li>${icon('check', 17)} Plano individual e orçamento mensal</li>
               <li>${icon('check', 17)} Simulações e cenários</li>
-              <li>${icon('check', 17)} Cópia remota manual e consentida</li>
+              <li>${icon('check', 17)} Cópia manual no banco deste computador</li>
             </ul>
           </article>
           <article class="panel premium-plan-card premium-plan-card--featured">

@@ -40,3 +40,20 @@ test('local recovery rotates code and invalidates all sessions', async () => {
     assert.ok((await store.auth.signIn('admin@example.com', 'changed-password')).user.id)
   } finally { store.close() }
 })
+
+test('a new recovery code issued on this computer replaces the old one and keeps the plan', async () => {
+  const store = createLocalStore({ path: ':memory:' })
+  try {
+    const old = (await store.auth.signUp('admin@example.com', 'original-password')).message.match(/seguro: ([\w-]+)/)[1]
+    const session = await store.auth.signIn('admin@example.com', 'original-password')
+    await store.data.upsertPlan(session.user.id, { plan: { wealth: 1 } }, 'v1', session.access_token, null)
+    const [issued] = store.issueRecoveryCodes()
+    assert.equal(issued.email, 'admin@example.com')
+    await assert.rejects(store.auth.resetPassword('admin@example.com', old, 'changed-password'))
+    await store.auth.resetPassword('admin@example.com', issued.recoveryCode, 'changed-password')
+    const next = await store.auth.signIn('admin@example.com', 'changed-password')
+    assert.equal(next.user.id, session.user.id)
+    assert.equal((await store.data.getPlan(next.user.id, next.access_token)).payload.plan.wealth, 1)
+    assert.throws(() => store.issueRecoveryCodes('missing@example.com'), /Nenhuma conta/)
+  } finally { store.close() }
+})

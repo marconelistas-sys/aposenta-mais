@@ -118,26 +118,25 @@ test('comparação de cópias ignora preferências e timestamp mas detecta alter
   assert.equal(current.plan.spouseExpectedMonthlyBenefit, 2000)
 })
 
-test('comparação remota é somente leitura e ignora respostas após alteração do plano, destino ou conta', async () => {
+test('comparação com a cópia é somente leitura e ignora respostas após alteração do plano ou da conta', async () => {
   const { inspectSavedPlan, renderSyncComparison, clearSyncComparison } = await import('../src/features/profile/sync-comparison.js')
   const { ownedStorage } = await import('../src/app/owned-storage.js')
   const { authState } = await import('../src/app/auth-state.js')
   const oldFetch = globalThis.fetch, oldAuth = { ...authState }
   try {
     family(); state.valuesHidden = false
-    ownedStorage.select('account-a'); authState.storageProvider = 'local'
+    ownedStorage.select('account-a')
     const saved = createExportableState(state)
     globalThis.fetch = async (url, options) => {
       assert.equal(options.method, 'GET')
-      assert.equal(options.headers['X-Storage-Provider'], 'local')
       return { ok: true, json: async () => ({ state: saved, updatedAt: '2026-01-01T00:00:00Z' }) }
     }
     await inspectSavedPlan()
     assert.match(renderSyncComparison(), /conteúdo financeiro é igual/)
     state.valuesHidden = true
     assert.doesNotMatch(renderSyncComparison(), /conteúdo financeiro é igual|2026/)
-    for (const mutate of [() => { state.plan.targetMonthlyIncome += 1 }, () => { authState.storageProvider = 'supabase' }, () => { ownedStorage.select('account-b') }]) {
-      ownedStorage.select('account-a'); authState.storageProvider = 'local'
+    for (const mutate of [() => { state.plan.targetMonthlyIncome += 1 }, () => { ownedStorage.select('account-b') }]) {
+      ownedStorage.select('account-a')
       globalThis.fetch = async () => { mutate(); return { ok: true, json: async () => ({ state: saved }) } }
       await assert.rejects(inspectSavedPlan, /mudou/)
       assert.equal(renderSyncComparison(), '')

@@ -8,7 +8,7 @@ import { syncConsentVersion } from '../src/shared/sync-contract.js'
 test('local HTTP contract supports registration, cookies, consented save, restore and recovery without network', async () => {
   const store = createLocalStore({ path: ':memory:' })
   const origin = 'http://127.0.0.1:4173'
-  const handler = createAuthHandler({ services: { ...store, config: { configured: true, provider: 'local', appOrigin: origin, secureCookies: false } }, fetchImpl: () => { throw Error('No network permitted') } })
+  const handler = createAuthHandler({ localStore: store, env: { APP_ORIGIN: origin } })
   let cookie = '', owner = ''
   const call = async (path, body, method = body ? 'POST' : 'GET', requestOrigin = origin) => {
     const req = Readable.from(body ? [Buffer.from(JSON.stringify(body))] : [])

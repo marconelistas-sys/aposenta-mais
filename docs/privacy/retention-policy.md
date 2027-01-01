@@ -8,15 +8,15 @@ Os dados persistem localmente até uma das ações abaixo:
 2. O usuário limpa os dados do site no navegador.
 3. O perfil do navegador é removido.
 
-A aplicação não cria cópia remota por padrão e não possui período automático de expiração.
+A aplicação não cria cópia no banco por padrão e não possui período automático de expiração.
 
-Quando o usuário autoriza a sincronização, uma cópia financeira permanece no PostgreSQL do Supabase até a ação “Excluir cópia remota”. Uma exclusão administrativa da conta também elimina essa linha por cascata. O registro de consentimento ocupa a mesma linha e é eliminado junto com a cópia. Os prazos de descarte em backups gerenciados pelo provedor ainda precisam de definição operacional.
+Quando o usuário autoriza a cópia, ela permanece no SQLite do computador até a exclusão no Perfil. O registro de consentimento ocupa a mesma linha e é eliminado junto com a cópia. Backups criados com `npm run db:backup` precisam ser apagados pelo usuário.
 
 ## Exclusão
 
 A exclusão tenta remover a chave atual e as oito chaves legadas. As tentativas são independentes para reduzir o risco de uma falha impedir a limpeza das outras chaves. Chaves que não pertencem ao Planejador Financeiro são preservadas.
 
-A exclusão remota remove somente a linha pertencente ao usuário autenticado, conforme RLS. Ela não remove os dados locais. A exclusão local também não remove a cópia remota.
+A exclusão da cópia remove somente a linha do usuário autenticado e mantém os dados do navegador. A exclusão dos dados do navegador também não remove a cópia salva.
 
 ## Evolução necessária
 

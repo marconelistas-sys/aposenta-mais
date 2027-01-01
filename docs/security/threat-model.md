@@ -2,7 +2,7 @@
 
 ## Escopo e ativos
 
-O escopo inclui a aplicação, o armazenamento local, o backend de sessão e a cópia opcional no Supabase. Os ativos são plano financeiro, fluxo de caixa, cenários, preferências, sessão, consentimento e arquivo exportado.
+O escopo inclui a aplicação, o armazenamento local, o backend de sessão e a cópia opcional no SQLite local. Os ativos são plano financeiro, fluxo de caixa, cenários, preferências, sessão, consentimento e arquivo exportado.
 
 ## Ameaças e controles
 
@@ -16,18 +16,18 @@ O escopo inclui a aplicação, o armazenamento local, o backend de sessão e a c
 | Falha de armazenamento | retenção parcial ou perda | remoção independente e mensagem honesta de falha | restrições do navegador podem impedir a operação |
 | Roubo de token por XSS | tomada de sessão | tokens em cookies `HttpOnly`, CSP e saída dinâmica escapada | scripts da origem ainda podem agir em nome do usuário |
 | CSRF | ação não solicitada na conta | `SameSite=Lax` e validação exata de `Origin` em operações mutáveis | configuração incorreta de `APP_ORIGIN` bloqueia operações legítimas |
-| Enumeração de conta | descoberta de e-mails cadastrados | respostas genéricas em cadastro, recuperação e falha de login | tempo de resposta do provedor ainda deve ser monitorado |
+| Enumeração de conta | descoberta de e-mails cadastrados | respostas genéricas em cadastro, recuperação e falha de login | o cadastro com e-mail já usado falha com mensagem genérica |
 | Força bruta | acesso indevido por tentativas repetidas | limite por endereço, rota e hash do e-mail normalizado | limitador em memória não cobre várias instâncias |
-| Sessão expirada ou forjada | acesso indevido | consulta `getUser` ao Supabase e renovação server-side | disponibilidade depende do serviço externo |
-| Acesso remoto entre usuários | exposição de dados financeiros | RLS forçada em todas as operações e filtro pelo usuário da sessão | política precisa ser validada no projeto hospedado |
-| Envio sem consentimento | tratamento indevido | envio manual, checkbox obrigatório e versão de consentimento validada no backend | XSS na origem pode agir em nome de uma sessão válida |
+| Sessão expirada ou forjada | acesso indevido | sessão conferida no SQLite, tokens guardados como hash e com prazo | acesso ao arquivo do banco permite gerar novo código de recuperação |
+| Acesso entre contas | exposição de dados financeiros | leitura e gravação filtradas pelo usuário da sessão | quem lê o arquivo do banco lê todos os planos, sem criptografia |
+| Cópia sem consentimento | tratamento indevido | gravação manual, checkbox obrigatório e versão de consentimento validada no backend | XSS na origem pode agir em nome de uma sessão válida |
 | Sobrescrita da cópia | perda de versão anterior | confirmação antes de atualizar ou restaurar | não há histórico nem resolução de conflitos nesta Sprint |
-| Abuso da API de dados | custo e indisponibilidade | limite por usuário, limite de 128 KiB e sessão obrigatória | limitador em memória não cobre várias instâncias |
+| Abuso da API de dados | custo e indisponibilidade | limite por usuário, limite de 16 MB e sessão obrigatória | limitador em memória não cobre várias instâncias |
 
 ## Premissas
 
-- A autenticação é opcional e depende de configuração do Supabase Auth.
-- O plano financeiro continua local por padrão. A cópia remota depende de ação e consentimento explícitos.
+- A autenticação é opcional e usa somente o SQLite deste computador.
+- O plano financeiro continua local por padrão. A cópia no banco depende de ação e consentimento explícitos.
 - `localStorage` é JSON legível e não oferece sigilo contra scripts da origem.
 - CSP em meta não suporta `frame-ancestors`. Essa diretiva depende do cabeçalho HTTP.
 - A CSP ainda permite estilos inline com `style-src 'unsafe-inline'`. Remover estilos inline é uma dívida de endurecimento.
@@ -35,6 +35,6 @@ O escopo inclui a aplicação, o armazenamento local, o backend de sessão e a c
 ## Pendências antes da ativação pública
 
 - Autenticação multifator e gestão de sessões pelo usuário.
-- Validar a migração, as políticas RLS e a criptografia gerenciada no projeto hospedado.
+- Criptografar o banco local em repouso.
 - Definir registros de auditoria e resposta a incidentes.
 - Processo jurídico e operacional para direitos e retenção.

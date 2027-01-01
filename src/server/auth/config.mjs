@@ -1,6 +1,4 @@
 export function readAuthConfig(env = process.env) {
-  const url = String(env.SUPABASE_URL || '').replace(/\/$/, '')
-  const anonKey = String(env.SUPABASE_ANON_KEY || '')
   const appOrigin = String(env.APP_ORIGIN || 'http://127.0.0.1:4173').replace(/\/$/, '')
   // Origens extras aceitas em escritas, separadas por vírgula. Usado ao abrir o
   // app pelo celular na mesma rede: APP_ORIGIN vira o endereço do Mac na rede e
@@ -14,11 +12,9 @@ export function readAuthConfig(env = process.env) {
   const legalReady = !isProduction || legalReleaseApproved
 
   return {
-    url,
-    anonKey,
     appOrigin,
     allowedOrigins,
     secureCookies: isProduction || env.COOKIE_SECURE === 'true',
-    configured: Boolean(url && anonKey && legalReady)
+    configured: legalReady
   }
 }

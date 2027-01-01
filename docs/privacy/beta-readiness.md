@@ -6,10 +6,10 @@
 | --- | --- | --- | --- | --- |
 | Uso local | plano, orçamento, cenários e preferências | executar cálculos e manter o estado escolhido | execução do serviço solicitado pelo usuário | até exclusão no navegador |
 | Conta | e-mail, credencial, identificadores e sessão | criar e proteger o acesso | execução de contrato ou procedimento solicitado pelo titular, art. 7º, V, da LGPD | até exclusão administrativa da conta, observadas obrigações legais |
-| Cópia financeira | plano, orçamento, moeda e cenários | permitir restauração manual | consentimento específico, art. 7º, I, da LGPD | até exclusão remota ou revogação do consentimento |
+| Cópia financeira | plano, orçamento, moeda e cenários | permitir restauração manual | consentimento específico, art. 7º, I, da LGPD | até exclusão da cópia ou revogação do consentimento |
 | Segurança | eventos estritamente necessários de autenticação e incidente | prevenir abuso e responder a incidentes | legítimo interesse sujeito a teste de balanceamento e obrigação legal quando aplicável | registro de incidente por pelo menos cinco anos |
 
-A cópia remota não é requisito para usar os cálculos. O login não envia dados financeiros. A revogação do consentimento deve resultar na exclusão da cópia financeira, salvo obrigação legal documentada.
+A cópia salva não é requisito para usar os cálculos. O login não grava dados financeiros. A revogação do consentimento deve resultar na exclusão da cópia financeira, salvo obrigação legal documentada.
 
 ## Processo de direitos
 
@@ -19,7 +19,7 @@ A cópia remota não é requisito para usar os cálculos. O login não envia dad
 4. Atender confirmação e acesso simplificado imediatamente quando possível.
 5. Fornecer declaração completa em até 15 dias.
 6. Executar correção, portabilidade, revogação ou exclusão conforme o pedido e informar o resultado.
-7. Excluir a conta pelo painel administrativo do Supabase. A linha financeira é removida por cascata.
+7. Excluir a cópia no Perfil. A exclusão da conta exige remover o registro no SQLite local.
 
 ## Incidentes
 
@@ -33,7 +33,7 @@ Em produção, contas e sincronização permanecem indisponíveis até que todas
 - `LEGAL_CONTROLLER_NAME` com o nome real do controlador
 - `LEGAL_PRIVACY_CONTACT` com um canal monitorado
 
-O sinal de aprovação só pode ser ativado após inserir esses dados no aviso público, confirmar o processo de direitos, revisar os termos aplicáveis e validar a migration e a RLS no projeto hospedado.
+O sinal de aprovação só pode ser ativado após inserir esses dados no aviso público, confirmar o processo de direitos e revisar os termos aplicáveis.
 
 ## Itens que exigem decisão do responsável
 
@@ -41,7 +41,7 @@ O sinal de aprovação só pode ser ativado após inserir esses dados no aviso p
 - Canal monitorado de privacidade.
 - Confirmação jurídica das bases adotadas e dos termos de uso.
 - Procedimento interno e responsável por pedidos de titulares.
-- Confirmação dos prazos de descarte em backups do Supabase.
+- Confirmação dos prazos de descarte em backups do banco SQLite.
 
 ## Referências oficiais
 

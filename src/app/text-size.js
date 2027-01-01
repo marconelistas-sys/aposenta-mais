@@ -1,5 +1,5 @@
 // Text size chosen in the header. It belongs to this browser, not to the financial plan:
-// it is never exported nor sent with the remote copy. 1 is the default size of each screen
+// it is never exported nor saved with the database copy. 1 is the default size of each screen
 // width (--text-scale-base in tokens.css); print always uses 1.
 export const textSizeKey = 'aposenta-plus-text-size-v1'
 export const textSizes = Object.freeze([0.85, 1, 1.1, 1.25])

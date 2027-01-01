@@ -31,12 +31,11 @@ test('perfil exige consentimento explícito e informa sincronização manual', (
 
   assert.match(html, /data-sync-consent-form/)
   assert.match(html, /acceptedSyncConsent/)
-  assert.match(html, /A sincronização é manual/)
-  assert.match(html, /não envia seus dados automaticamente/)
-  assert.match(html, /inflação esperada, investimentos e suas taxas informadas/)
+  assert.match(html, /A cópia é manual/)
+  assert.match(html, /Autorizo salvar uma cópia completa do plano financeiro/)
 })
 
-test('perfil oferece restauração e exclusão quando há cópia remota', () => {
+test('perfil oferece restauração e exclusão quando há cópia salva', () => {
   Object.assign(authState, { configured: true, authenticated: true, user: { email: 'pessoa@example.com' } })
   Object.assign(syncState, {
     loading: false,

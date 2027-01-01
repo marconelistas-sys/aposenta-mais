@@ -1,6 +1,6 @@
 # Arquitetura inicial
 
-O MVP usa uma SPA estática, um motor financeiro isolado da interface e um backend Node pequeno para autenticação, cópia remota e cotação pública.
+O MVP usa uma SPA estática, um motor financeiro isolado da interface e um backend Node pequeno para autenticação, cópia no SQLite local e cotação pública.
 
 ## Princípios
 
@@ -17,15 +17,15 @@ O MVP usa uma SPA estática, um motor financeiro isolado da interface e um backe
 - Toda evolução futura da API deve versionar entradas, premissas e algoritmo.
 - Dados financeiros permanecem locais por padrão.
 - O login não dispara sincronização.
-- A cópia remota depende de consentimento e ação explícitos.
-- O token da sessão acessa o PostgREST e a RLS limita cada usuário à própria linha.
+- A cópia no banco depende de consentimento e ação explícitos.
+- O token da sessão identifica a conta no SQLite e limita cada usuário à própria linha.
 - A conexão direta ao Open Finance depende de uma instituição receptora participante e consentimento próprio.
 
 ## Evolução planejada
 
 1. Validar a experiência e as fórmulas no navegador.
 2. Usar o backend modular para autenticação e cópia opcional.
-3. Validar PostgreSQL e RLS no projeto hospedado antes da ativação pública.
+3. Definir criptografia e backup do SQLite antes da ativação pública.
 4. Definir conflitos e histórico antes de automatizar a sincronização.
 5. Integrar serviços externos por adaptadores independentes de fornecedor.
 6. Selecionar uma instituição receptora antes de oferecer conexão direta ao Open Finance.

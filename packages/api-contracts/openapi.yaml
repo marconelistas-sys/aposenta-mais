@@ -141,7 +141,7 @@ paths:
                 $ref: '#/components/schemas/AuthStatus'
   /auth/register:
     post:
-      summary: Solicita a criação de uma conta
+      summary: Cria uma conta no banco deste computador
       requestBody:
         required: true
         content:
@@ -150,7 +150,7 @@ paths:
               $ref: '#/components/schemas/RegisterRequest'
       responses:
         '202':
-          description: Solicitação aceita sem revelar se a conta já existe
+          description: Conta criada. A mensagem traz o código de recuperação, exibido uma única vez
   /auth/login:
     post:
       summary: Autentica com e-mail e senha
@@ -171,22 +171,31 @@ paths:
           description: Credenciais não aceitas
   /auth/recover:
     post:
-      summary: Solicita recuperação de acesso
+      summary: Redefine a senha com o código de recuperação
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [email]
+              required: [email, recoveryCode, password]
               properties:
                 email:
                   type: string
                   format: email
                   maxLength: 254
+                recoveryCode:
+                  type: string
+                  maxLength: 128
+                password:
+                  type: string
+                  minLength: 12
+                  maxLength: 128
       responses:
-        '202':
-          description: Solicitação aceita sem revelar se a conta existe
+        '200':
+          description: Senha redefinida, sessões encerradas e novo código emitido
+        '400':
+          description: Dados inválidos ou código incorreto
   /auth/logout:
     post:
       summary: Revoga e remove a sessão atual
@@ -195,7 +204,7 @@ paths:
           description: Sessão encerrada
   /auth/password:
     post:
-      summary: Atualiza a senha durante uma sessão válida de recuperação
+      summary: Atualiza a senha durante uma sessão válida
       requestBody:
         required: true
         content:
@@ -213,14 +222,12 @@ paths:
           description: Senha atualizada, sessões revogadas e cookies removidos
         '401':
           description: Sessão ausente ou expirada
-        '502':
-          description: Senha atualizada, mas a revogação global das sessões não foi confirmada
   /sync/status:
     get:
-      summary: Consulta se o usuário possui uma cópia financeira remota
+      summary: Consulta se o usuário possui uma cópia no banco deste computador
       responses:
         '200':
-          description: Estado da cópia remota
+          description: Estado da cópia
           content:
             application/json:
               schema:
@@ -228,7 +235,7 @@ paths:
         '401':
           description: Sessão ausente ou expirada
         '503':
-          description: API de autenticação ainda não configurada
+          description: Contas desativadas nesta instalação
   /sync/data:
     get:
       summary: Obtém a cópia financeira do usuário autenticado
@@ -268,7 +275,7 @@ paths:
                   const: true
                 consentVersion:
                   type: string
-                  const: 2026-09-04-v6
+                  const: 2026-09-14-v16
                 expectedUpdatedAt:
                   type: [string, 'null']
                   format: date-time
@@ -295,18 +302,18 @@ paths:
         '400':
           description: Consentimento ausente ou documento inválido
         '409':
-          description: Cópia remota alterada desde a consulta
+          description: Cópia alterada desde a consulta
         '428':
-          description: Revisão da cópia remota não informada
+          description: Revisão da cópia não informada
         '401':
           description: Sessão ausente ou expirada
         '503':
-          description: API de autenticação ainda não configurada
+          description: Contas desativadas nesta instalação
     delete:
       summary: Exclui a cópia financeira e o registro de consentimento
       responses:
         '200':
-          description: Cópia remota excluída, sem alterar dados locais
+          description: Cópia excluída, sem alterar os dados do navegador
         '401':
           description: Sessão ausente ou expirada
   /v1/retirement-goals/{goalId}/projection-runs:
@@ -345,6 +352,10 @@ components:
         configured:
           type: boolean
         authenticated:
+          type: boolean
+        provider:
+          const: local
+        registrationRequired:
           type: boolean
         user:
           type: object
