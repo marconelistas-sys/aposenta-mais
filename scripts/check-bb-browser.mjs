@@ -10,6 +10,7 @@ import { chromium } from 'playwright'
 import { syntheticBbPdf } from './fixtures/bb-pdf.mjs'
 import { syntheticTkbPdf } from './fixtures/tkb-pdf.mjs'
 import { syntheticRendimentoPdf } from './fixtures/rendimento-pdf.mjs'
+import { emptyRevolutPages, syntheticRevolutPdf } from './fixtures/revolut-pdf.mjs'
 import { syntheticInterCsv } from './fixtures/inter-csv.mjs'
 import { syntheticSwissquotePdf } from './fixtures/swissquote-pdf.mjs'
 
@@ -162,8 +163,21 @@ try {
   assert.match(await page.locator('[data-statement-account-review]').innerText(), /Conta Inter \(BRL\)[\s\S]*1.033,00 em 30\/11\/2026/)
   await page.locator('[data-statement-confirm]').click()
   assert.deepEqual((await cashItems()).find(item => item[0] === 'Conta Inter (BRL)'), ['Conta Inter (BRL)', 1033, '2026-11-30'])
+  // Revolut: a statement without movements and one split across two pages.
+  const emptyRevolut = { name: 'revolut-vazio.pdf', mimeType: 'application/pdf', buffer: syntheticRevolutPdf(emptyRevolutPages()) }
+  await page.locator('[data-open-budget-import]').click()
+  await page.locator('[data-statement-file]').setInputFiles(emptyRevolut)
+  await page.waitForFunction(() => /não tem movimentos/.test(document.querySelector('[data-statement-block-reason]')?.textContent || ''))
+  assert.equal(await page.locator('[data-statement-confirm]').isDisabled(), true)
+  await page.locator('[data-close-statement-review]').first().click()
+  await upload([emptyRevolut, { name: 'revolut.pdf', mimeType: 'application/pdf', buffer: syntheticRevolutPdf() }])
+  assert.match(await page.locator('[data-statement-review-dialog]').innerText(), /Formato detectado: Revolut/)
+  assert.equal(await page.locator('[data-statement-row]').count(), 4)
+  assert.match(await page.locator('[data-statement-account-review]').innerText(), /Conta Revolut \(CHF\)[\s\S]*909,85 em 31\/01\/2027/)
+  await page.locator('[data-statement-confirm]').click()
+  assert.deepEqual((await cashItems()).find(item => item[0] === 'Conta Revolut (CHF)'), ['Conta Revolut (CHF)', 909.85, '2027-01-31'])
   assert.deepEqual(errors, [])
-  console.log(`BB validado: ${expected.raw} movimentos, ${expected.budget} lançamentos de orçamento, ${expected.transfers} aplicações/resgates separados, seis prestações preservadas, conciliação, cobertura mínima da análise, reimportação, lote misto de 12 PDFs com TKB, saldo final da conta no Patrimônio e extratos Banco Rendimento, Swissquote e Banco Inter (CSV).`)
+  console.log(`BB validado: ${expected.raw} movimentos, ${expected.budget} lançamentos de orçamento, ${expected.transfers} aplicações/resgates separados, seis prestações preservadas, conciliação, cobertura mínima da análise, reimportação, lote misto de 12 PDFs com TKB, saldo final da conta no Patrimônio e extratos Banco Rendimento, Swissquote, Revolut e Banco Inter (CSV).`)
 } finally {
   await browser?.close()
   const exited = once(server, 'exit')

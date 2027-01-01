@@ -25,7 +25,6 @@ export function pdfTextLines(items) {
 
 export async function readStatementFile(file, options = {}) {
   if (!file || !file.size || file.size > 1024 * 1024) throw new TypeError('Selecione um arquivo de até 1 MB.')
-  let text, sourceAccount, format, period, internalTransferReferences, creditCardBill, investmentBalances, accountBalances, investmentsListed
   const xlsx = /\.xlsx$/i.test(file.name) || file.type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
   const pdf = /\.pdf$/i.test(file.name) || file.type === 'application/pdf'
   const rawText = xlsx ? '' : pdf ? await readPdfText(file) : await readText(file)
@@ -41,19 +40,15 @@ export async function readStatementFile(file, options = {}) {
   const inter = !pdf && isInterStatement(rawText)
   if (xlsx || pdf || inter) {
     const parsed = xlsx ? parseBbXlsxStatement((await readXlsxSheet(new Uint8Array(await file.arrayBuffer()))).rows) : inter ? parseInterStatement(rawText) : parsePdfStatement(rawText)
-    text = parsed.text
-    sourceAccount = parsed.sourceAccount
-    format = parsed.format
-    period = parsed.period
-    creditCardBill = parsed.creditCardBill
-    investmentBalances = parsed.investmentBalances
-    accountBalances = parsed.accountBalances
-    investmentsListed = parsed.investmentsListed
-    internalTransferReferences = parsed.internalTransferReferences
-  } else {
-    text = rawText
+    return { text: parsed.text, inspection: statementInspection(parsed, options) }
   }
-  const inspection = inspectStatementText(text, options)
+  return { text: rawText, inspection: inspectStatementText(rawText, options) }
+}
+
+// Adds what a bank parser read from the document to the inspected rows.
+export function statementInspection(parsed, options = {}) {
+  const { sourceAccount, format, period, creditCardBill, investmentBalances, accountBalances, investmentsListed, internalTransferReferences } = parsed
+  const inspection = inspectStatementText(parsed.text, { ...options, allowEmpty: parsed.allowEmpty === true })
   if (sourceAccount) inspection.sourceAccount = sourceAccount
   if (format) inspection.format = format
   if (period) inspection.period = period
@@ -65,7 +60,7 @@ export async function readStatementFile(file, options = {}) {
   if (internalTransferReferences?.size) {
     for (const row of inspection.rows) row.internalTransfer = internalTransferReferences.has(row.cells[inspection.suggestedMapping.reference])
   }
-  return { text, inspection }
+  return inspection
 }
 
 // Bank CSV exports are UTF-8 or Windows-1252. Invalid UTF-8 means the latter,
